@@ -47,6 +47,9 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             } else {
                 $insert = $pdo->prepare('INSERT INTO messages (sender_id, recipient_id, message, created_at, is_read) VALUES (:sender, :recipient, :message, NOW(), 0)');
                 $insert->execute([':sender' => $myId, ':recipient' => (int)$recipientId, ':message' => $body]);
+                $senderName = (string)($_SESSION['username'] ?? 'A friend');
+                $notify = $pdo->prepare("INSERT INTO notifications (recipient_id, actor_id, type, message, target_url, created_at) VALUES (:recipient, :actor, 'new_message', :message, :url, NOW())");
+                $notify->execute([':recipient' => (int)$recipientId, ':actor' => $myId, ':message' => 'sent you a message.', ':url' => '/messages.php?with=' . $myId]);
                 header('Location: /messages.php?with=' . (int)$recipientId . '#conversation');
                 exit;
             }

@@ -59,17 +59,20 @@ $currentUsername = $isLoggedIn ? (string)($_SESSION["username"] ?? "") : "";
   </div>
 </header>
 <script>
-document.addEventListener("DOMContentLoaded",function(){var b=document.querySelector(".nav-toggle"),n=document.getElementById("main-nav");if(b&&n)b.addEventListener("click",function(){var open=n.classList.toggle("open");b.setAttribute("aria-expanded",String(open));});});
+document.addEventListener("DOMContentLoaded",function(){
+  var b=document.querySelector(".nav-toggle"),n=document.getElementById("main-nav");
+  if(b&&n)b.addEventListener("click",function(){
+    var open=n.classList.toggle("open");
+    b.setAttribute("aria-expanded",String(open));
+  });
 <?php if ($isLoggedIn): ?>
-<script>
-(function(){
   function updatePresence(){
-    fetch('/presence.php',{method:'POST',credentials:'same-origin',cache:'no-store'})
-      .catch(function(){});
+    fetch('/presence.php',{method:'POST',credentials:'same-origin',cache:'no-store'}).catch(function(){});
   }
   updatePresence();
   window.setInterval(updatePresence,60000);
-})();
+<?php endif; ?>
+});
 </script>
 <?php endif; ?>
 </script>

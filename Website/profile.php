@@ -50,6 +50,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && !empty($_SESSION['loggedin']) && $_
 $user = null;
 $isOnline = false;
 $profileEquippedItems = [];
+$previousUsernames = [];
 $followerCount = 0;
 $followingCount = 0;
 $friendCount = 0;
@@ -81,6 +82,15 @@ if ($requestedUsername !== '') {
         }
         if ($user && !empty($_SESSION['loggedin']) && $_SESSION['loggedin'] === true) {
             $isOwnProfile = (string)($_SESSION['id'] ?? '') === (string)$user['id'];
+        }
+        if ($user) {
+            try {
+                $historyStmt = $pdo->prepare('SELECT old_username, changed_at FROM username_history WHERE user_id = :user_id ORDER BY changed_at DESC, id DESC LIMIT 20');
+                $historyStmt->execute([':user_id' => (int)$user['id']]);
+                $previousUsernames = $historyStmt->fetchAll(PDO::FETCH_ASSOC);
+            } catch (PDOException $historyError) {
+                error_log('Project Vapor username history lookup error: ' . $historyError->getMessage());
+            }
         }
         if ($user) {
             try {
@@ -213,6 +223,21 @@ include __DIR__ . '/global.php';
         </dl>
       </article>
     </section>
+    <section class="panel profile-card username-history">
+      <h2>Previous usernames</h2>
+      <?php if ($previousUsernames): ?>
+        <ul>
+          <?php foreach ($previousUsernames as $oldUsername): ?>
+            <li><strong><?php echo vapor_profile_escape($oldUsername['old_username']); ?></strong><span><?php
+              $changedAt = strtotime((string)$oldUsername['changed_at']);
+              echo $changedAt ? vapor_profile_escape(date('F j, Y', $changedAt)) : 'Date unavailable';
+            ?></span></li>
+          <?php endforeach; ?>
+        </ul>
+      <?php else: ?>
+        <p class="muted">No previous usernames are recorded for this account.</p>
+      <?php endif; ?>
+    </section>
     <section class="panel profile-empty">
       <h2>Creations</h2>
       <p>Experience publishing isn't available yet, so there are no creations to display.</p>
@@ -223,7 +248,7 @@ include __DIR__ . '/global.php';
 .profile-hero{padding:clamp(22px,4vw,34px);display:flex;align-items:center;gap:24px;background:linear-gradient(115deg,#fff 0%,#f3f8ff 100%)}
 .profile-avatar{width:112px;height:112px;flex:none;border-radius:18px;background:linear-gradient(145deg,#dceafa,#b8d4f2);display:flex;flex-direction:column;align-items:center;justify-content:center;box-shadow:inset 0 -7px 0 #0b3e7a18;overflow:hidden;position:relative}.mini-accessory{position:absolute;z-index:5;line-height:1;pointer-events:none}.mini-cap,.mini-crown,.mini-headphones{top:8px;left:50%;transform:translateX(-50%);font-size:25px}.mini-shades{top:34px;left:50%;transform:translateX(-50%);font-size:19px}.mini-accessory-generic{top:7px;left:50%;transform:translateX(-50%);font-size:22px}.mini-head{width:35px;height:31px;border:2px solid #34475d55;border-radius:4px;position:relative;z-index:2}.mini-head i{position:absolute;left:8px;top:11px;width:4px;height:4px;background:#26313d;box-shadow:13px 0 #26313d}.mini-body{width:48px;height:34px;border:2px solid #34475d55;border-radius:3px}.mini-legs{width:39px;height:26px;border-left:2px solid #34475d55;border-right:2px solid #34475d55;position:relative}.mini-legs:after{content:"";position:absolute;left:17px;height:100%;border-left:2px solid #34475d55}
 .profile-label{font-size:12px;letter-spacing:1.4px;font-weight:850;color:#1769c2}.profile-main h1{font-size:clamp(28px,5vw,38px);margin:4px 0 0;color:#183b63;overflow-wrap:anywhere}.profile-name{display:flex;align-items:center;gap:8px;flex-wrap:wrap}.account-badge{display:inline-flex;align-items:center;justify-content:center;vertical-align:middle;flex:none}.verified-badge{width:21px;height:21px;border-radius:5px;background:#1877df;color:#fff;font-size:16px;font-weight:950;line-height:1;box-shadow:0 1px 2px #123b6b35}.admin-badge{width:22px;height:22px;border-radius:50%;background:#17191d;box-shadow:inset 0 0 0 2px #fff,0 0 0 1px #17191d;position:relative}.admin-badge span{width:9px;height:9px;border:2px solid #fff;border-radius:50%;box-shadow:0 0 0 2px #17191d}.profile-handle{color:#718198;margin:0 0 15px}.profile-actions{display:flex;gap:9px;flex-wrap:wrap}
-.profile-social-stats{display:flex;gap:0;margin-top:16px;padding:13px 8px}.profile-social-stats a{flex:1;display:flex;flex-direction:column;align-items:center;color:#43536a;border-right:1px solid #e6edf5}.profile-social-stats a:last-child{border:0}.profile-social-stats strong{font-size:22px;color:#1769c2}.profile-social-stats span{font-size:13px;color:#718198}.profile-columns{display:grid;grid-template-columns:1fr 1fr;gap:16px;margin-top:17px}.profile-card{padding:22px}.profile-card h2,.profile-empty h2{font-size:19px;margin:0 0 13px;color:#183b63}.muted,.profile-empty p{color:#718198;margin:0}.profile-card dl{margin:0}.profile-card dl div{display:flex;justify-content:space-between;gap:15px;padding:9px 0;border-top:1px solid #edf1f6}.profile-card dt{color:#718198}.profile-card dd{margin:0;font-weight:700;text-align:right;overflow-wrap:anywhere}.profile-empty{padding:21px;margin-top:17px}.profile-bio{white-space:normal;overflow-wrap:anywhere;margin:0;color:#43536a}.bio-editor{margin-top:18px;padding-top:15px;border-top:1px solid #edf1f6;display:grid;gap:8px}.bio-editor label{font-weight:750;color:#43536a}.bio-editor input,.bio-editor textarea{width:100%;resize:vertical;border:1px solid #cbd8e7;border-radius:9px;padding:10px;font:inherit}.bio-editor small{color:#718198}.bio-editor button{justify-self:start}.presence-dot{display:inline-block;width:9px;height:9px;border-radius:50%;margin-right:7px;background:#9aa6b5}.presence-dot.online{background:#20a45b;box-shadow:0 0 0 3px #20a45b20}.profile-message{padding:35px;text-align:center}.profile-message p{color:#718198}
+.profile-social-stats{display:flex;gap:0;margin-top:16px;padding:13px 8px}.profile-social-stats a{flex:1;display:flex;flex-direction:column;align-items:center;color:#43536a;border-right:1px solid #e6edf5}.profile-social-stats a:last-child{border:0}.profile-social-stats strong{font-size:22px;color:#1769c2}.profile-social-stats span{font-size:13px;color:#718198}.profile-columns{display:grid;grid-template-columns:1fr 1fr;gap:16px;margin-top:17px}.profile-card{padding:22px}.profile-card h2,.profile-empty h2{font-size:19px;margin:0 0 13px;color:#183b63}.muted,.profile-empty p{color:#718198;margin:0}.profile-card dl{margin:0}.profile-card dl div{display:flex;justify-content:space-between;gap:15px;padding:9px 0;border-top:1px solid #edf1f6}.profile-card dt{color:#718198}.profile-card dd{margin:0;font-weight:700;text-align:right;overflow-wrap:anywhere}.profile-empty{padding:21px;margin-top:17px}.username-history{padding:21px;margin-top:17px}.username-history h2{font-size:19px;margin:0 0 12px;color:#183b63}.username-history ul{list-style:none;margin:0;padding:0}.username-history li{display:flex;justify-content:space-between;gap:12px;padding:10px 0;border-top:1px solid #edf1f6}.username-history li span{color:#718198;font-size:13px;text-align:right}.profile-bio{white-space:normal;overflow-wrap:anywhere;margin:0;color:#43536a}.bio-editor{margin-top:18px;padding-top:15px;border-top:1px solid #edf1f6;display:grid;gap:8px}.bio-editor label{font-weight:750;color:#43536a}.bio-editor input,.bio-editor textarea{width:100%;resize:vertical;border:1px solid #cbd8e7;border-radius:9px;padding:10px;font:inherit}.bio-editor small{color:#718198}.bio-editor button{justify-self:start}.presence-dot{display:inline-block;width:9px;height:9px;border-radius:50%;margin-right:7px;background:#9aa6b5}.presence-dot.online{background:#20a45b;box-shadow:0 0 0 3px #20a45b20}.profile-message{padding:35px;text-align:center}.profile-message p{color:#718198}
 @media(max-width:650px){.profile-hero{align-items:flex-start;gap:16px}.profile-avatar{width:78px;height:78px;border-radius:14px}.mini-cap,.mini-crown,.mini-headphones{font-size:20px;top:5px}.mini-shades{font-size:15px;top:24px}.mini-accessory-generic{font-size:18px;top:5px}.mini-head{width:27px;height:24px}.mini-body{width:37px;height:25px}.mini-legs{width:31px;height:20px}.profile-columns{grid-template-columns:1fr}.profile-card{padding:18px}}
 </style>
 <?php include __DIR__ . '/footer.php'; ?>

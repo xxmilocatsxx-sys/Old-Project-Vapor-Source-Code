@@ -1,0 +1,98 @@
+<?php
+session_start();
+if (empty($_SESSION['loggedin']) || $_SESSION['loggedin'] !== true || empty($_SESSION['id'])) {
+    header('Location: /login/');
+    exit;
+}
+require_once __DIR__ . '/db.php';
+function vapor_avatar_escape($value) { return htmlspecialchars((string)$value, ENT_QUOTES, 'UTF-8'); }
+
+$skinOptions = ['#F2C9A5'=>'Classic','#E8B58B'=>'Warm','#C9875B'=>'Tan','#8D573B'=>'Brown','#F5D7C2'=>'Light'];
+$shirtOptions = ['#2878C8'=>'Blue','#D94B4B'=>'Red','#27965B'=>'Green','#7A55B5'=>'Purple','#252B36'=>'Black','#E5E8ED'=>'White','#E6B93F'=>'Yellow'];
+$pantsOptions = ['#354B70'=>'Navy','#292D35'=>'Black','#6C7787'=>'Gray','#39704A'=>'Green','#8B5A3C'=>'Brown','#B9C8D8'=>'Light blue'];
+$faceOptions = ['classic'=>'Classic smile','happy'=>'Happy','cool'=>'Cool'];
+$userId = (int)$_SESSION['id'];
+$errorMessage = '';
+$successMessage = '';
+$look = ['skin_color'=>'#F2C9A5','shirt_color'=>'#2878C8','pants_color'=>'#354B70','face_style'=>'classic'];
+
+try {
+    $stmt = $pdo->prepare('SELECT skin_color, shirt_color, pants_color, face_style FROM avatar_looks WHERE user_id = :user_id LIMIT 1');
+    $stmt->execute([':user_id'=>$userId]);
+    $saved = $stmt->fetch(PDO::FETCH_ASSOC);
+    if ($saved) $look = array_merge($look, $saved);
+} catch (PDOException $e) {
+    error_log('Project Vapor avatar load error: '.$e->getMessage());
+    $errorMessage = 'Avatar storage is not ready yet. Run SQL/avatar_system.sql in your Project Vapor database, then reload this page.';
+}
+if ($_SERVER['REQUEST_METHOD'] === 'POST' && $errorMessage === '') {
+    $token = (string)($_POST['csrf_token'] ?? '');
+    if (empty($_SESSION['avatar_csrf']) || !hash_equals((string)$_SESSION['avatar_csrf'], $token)) {
+        $errorMessage = 'Your session check expired. Reload this page and try again.';
+    } else {
+        $skin=(string)($_POST['skin_color']??''); $shirt=(string)($_POST['shirt_color']??'');
+        $pants=(string)($_POST['pants_color']??''); $face=(string)($_POST['face_style']??'');
+        if (!isset($skinOptions[$skin],$shirtOptions[$shirt],$pantsOptions[$pants],$faceOptions[$face])) {
+            $errorMessage='Choose one of the available avatar options.';
+        } else {
+            try {
+                $save=$pdo->prepare('INSERT INTO avatar_looks (user_id,skin_color,shirt_color,pants_color,face_style) VALUES (:user_id,:skin,:shirt,:pants,:face) ON DUPLICATE KEY UPDATE skin_color=VALUES(skin_color),shirt_color=VALUES(shirt_color),pants_color=VALUES(pants_color),face_style=VALUES(face_style)');
+                $save->execute([':user_id'=>$userId,':skin'=>$skin,':shirt'=>$shirt,':pants'=>$pants,':face'=>$face]);
+                $look=['skin_color'=>$skin,'shirt_color'=>$shirt,'pants_color'=>$pants,'face_style'=>$face];
+                $successMessage='Your avatar has been saved!';
+            } catch (PDOException $e) {
+                error_log('Project Vapor avatar save error: '.$e->getMessage());
+                $errorMessage='We could not save your avatar. Please try again later.';
+            }
+        }
+    }
+}
+$_SESSION['avatar_csrf']=bin2hex(random_bytes(32));
+$csrfToken=$_SESSION['avatar_csrf'];
+include __DIR__.'/global.php';
+?>
+<main class="page-shell">
+  <section class="avatar-heading">
+    <div><p class="eyebrow">YOUR LOOK</p><h1>Avatar Editor</h1><p>Build your classic block-style character. Your choices are saved to your account.</p></div>
+    <a class="button button-outline" href="/profile.php">Back to profile</a>
+  </section>
+  <?php if ($errorMessage!==''): ?><div class="notice notice-error" role="alert"><?php echo vapor_avatar_escape($errorMessage); ?></div><?php endif; ?>
+  <?php if ($successMessage!==''): ?><div class="notice notice-success" role="status"><?php echo vapor_avatar_escape($successMessage); ?></div><?php endif; ?>
+  <div class="avatar-layout">
+    <section class="panel preview-panel">
+      <h2>Preview</h2>
+      <div class="avatar-stage">
+        <div class="block-avatar" aria-label="Preview of your block-style avatar">
+          <div class="avatar-head" style="background:<?php echo vapor_avatar_escape($look['skin_color']); ?>">
+            <span class="avatar-eye eye-left"></span><span class="avatar-eye eye-right"></span>
+            <span class="avatar-mouth face-<?php echo vapor_avatar_escape($look['face_style']); ?>"></span>
+          </div>
+          <div class="avatar-torso" style="background:<?php echo vapor_avatar_escape($look['shirt_color']); ?>"></div>
+          <div class="avatar-arms"><span style="background:<?php echo vapor_avatar_escape($look['skin_color']); ?>"></span><span style="background:<?php echo vapor_avatar_escape($look['skin_color']); ?>"></span></div>
+          <div class="avatar-legs"><span style="background:<?php echo vapor_avatar_escape($look['pants_color']); ?>"></span><span style="background:<?php echo vapor_avatar_escape($look['pants_color']); ?>"></span></div>
+        </div>
+      </div>
+      <p class="preview-caption">Classic block avatar · No uploads required</p>
+    </section>
+    <section class="panel editor-panel">
+      <h2>Customize your avatar</h2>
+      <form method="post" action="/avatar.php">
+        <input type="hidden" name="csrf_token" value="<?php echo vapor_avatar_escape($csrfToken); ?>">
+        <label for="skin_color">Skin tone</label>
+        <select id="skin_color" name="skin_color"><?php foreach ($skinOptions as $value=>$label): ?><option value="<?php echo vapor_avatar_escape($value); ?>" <?php echo $look['skin_color']===$value?'selected':''; ?>><?php echo vapor_avatar_escape($label); ?></option><?php endforeach; ?></select>
+        <label for="shirt_color">Shirt color</label>
+        <select id="shirt_color" name="shirt_color"><?php foreach ($shirtOptions as $value=>$label): ?><option value="<?php echo vapor_avatar_escape($value); ?>" <?php echo $look['shirt_color']===$value?'selected':''; ?>><?php echo vapor_avatar_escape($label); ?></option><?php endforeach; ?></select>
+        <label for="pants_color">Pants color</label>
+        <select id="pants_color" name="pants_color"><?php foreach ($pantsOptions as $value=>$label): ?><option value="<?php echo vapor_avatar_escape($value); ?>" <?php echo $look['pants_color']===$value?'selected':''; ?>><?php echo vapor_avatar_escape($label); ?></option><?php endforeach; ?></select>
+        <label for="face_style">Face</label>
+        <select id="face_style" name="face_style"><?php foreach ($faceOptions as $value=>$label): ?><option value="<?php echo vapor_avatar_escape($value); ?>" <?php echo $look['face_style']===$value?'selected':''; ?>><?php echo vapor_avatar_escape($label); ?></option><?php endforeach; ?></select>
+        <button class="button button-primary save-avatar" type="submit">Save avatar</button>
+      </form>
+    </section>
+  </div>
+</main>
+<style>
+.avatar-heading{display:flex;justify-content:space-between;align-items:center;gap:18px;margin-bottom:18px}.avatar-heading h1{margin:0;color:#183b63;font-size:clamp(28px,5vw,38px)}.avatar-heading p{color:#65758b;margin:5px 0 0}.avatar-heading .eyebrow{font-size:12px;letter-spacing:1.4px;font-weight:850;color:#1769c2;margin:0}.avatar-layout{display:grid;grid-template-columns:minmax(0,1fr) minmax(280px,1fr);gap:18px}.preview-panel,.editor-panel{padding:22px}.preview-panel h2,.editor-panel h2{font-size:20px;color:#183b63;margin:0 0 16px}.avatar-stage{min-height:350px;border-radius:12px;background:linear-gradient(#eaf4ff,#dceafa);display:grid;place-items:center;overflow:hidden}.block-avatar{position:relative;width:170px;height:280px;display:flex;flex-direction:column;align-items:center;filter:drop-shadow(0 9px 5px #23476b25)}.avatar-head{width:86px;height:82px;border:3px solid #a76f4d55;border-radius:7px;position:relative;z-index:2}.avatar-eye{position:absolute;top:29px;width:7px;height:9px;background:#28313c;border-radius:50%}.eye-left{left:20px}.eye-right{right:20px}.avatar-mouth{position:absolute;left:33px;top:51px;width:18px;height:7px;border-bottom:3px solid #8b463c;border-radius:0 0 12px 12px}.face-happy{height:10px;border-bottom-width:4px}.face-cool:before,.face-cool:after{content:"";position:absolute;top:-23px;width:23px;height:12px;background:#263747;border-radius:3px}.face-cool:before{left:-7px}.face-cool:after{right:-7px}.avatar-torso{width:112px;height:94px;margin-top:5px;border:3px solid #253c5960;border-radius:5px;z-index:1}.avatar-arms{position:absolute;top:91px;width:164px;display:flex;justify-content:space-between}.avatar-arms span{width:25px;height:94px;border:2px solid #253c5940;border-radius:4px}.avatar-legs{display:flex;gap:7px;margin-top:0}.avatar-legs span{width:51px;height:91px;border:3px solid #253c5960;border-radius:3px}.preview-caption{text-align:center;color:#718198;font-size:13px;margin:13px 0 0}.editor-panel form{display:grid;gap:9px}.editor-panel label{font-weight:750;color:#40536c;margin-top:5px}.editor-panel select{width:100%;padding:12px;border:1px solid #cbd8e7;border-radius:9px;background:#fff;color:#26384e;font:inherit}.save-avatar{margin-top:10px;width:100%;border:0;cursor:pointer;font:inherit}.notice{padding:13px 15px;border-radius:9px;margin:0 0 15px;font-weight:650}.notice-error{background:#fff0ef;color:#9d302b;border:1px solid #f0c8c5}.notice-success{background:#eaf8ef;color:#17683a;border:1px solid #c7e8d2}
+@media(max-width:700px){.avatar-heading{align-items:flex-start;flex-direction:column}.avatar-layout{grid-template-columns:1fr}.preview-panel,.editor-panel{padding:17px}.avatar-stage{min-height:310px}}
+</style>
+<?php include __DIR__.'/footer.php'; ?>

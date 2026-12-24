@@ -15,8 +15,9 @@ if ($requestedUsername === '' && !empty($_SESSION['loggedin']) && $_SESSION['log
 
 $errorMessage = '';
 $successMessage = '';
-if (!empty($_SESSION['loggedin']) && $_SESSION['loggedin'] === true && empty($_SESSION['profile_csrf'])) {
-    $_SESSION['profile_csrf'] = bin2hex(random_bytes(32));
+if (!empty($_SESSION['loggedin']) && $_SESSION['loggedin'] === true) {
+    if (empty($_SESSION['profile_csrf'])) $_SESSION['profile_csrf'] = bin2hex(random_bytes(32));
+    if (empty($_SESSION['friends_csrf'])) $_SESSION['friends_csrf'] = bin2hex(random_bytes(32));
 }
 
 if ($_SERVER['REQUEST_METHOD'] === 'POST' && !empty($_SESSION['loggedin']) && $_SESSION['loggedin'] === true) {
@@ -41,6 +42,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && !empty($_SESSION['loggedin']) && $_
 
 $user = null;
 $isOnline = false;
+$profileEquippedItems = [];
 if ($requestedUsername !== '') {
     try {
         $stmt = $pdo->prepare('SELECT u.id, u.username, u.bio, u.created_at, a.skin_color, a.shirt_color, a.pants_color, a.face_style, p.last_seen FROM users u LEFT JOIN avatar_looks a ON a.user_id = u.id LEFT JOIN player_presence p ON p.user_id = u.id WHERE u.username = :username LIMIT 1');
@@ -48,6 +50,15 @@ if ($requestedUsername !== '') {
         $user = $stmt->fetch(PDO::FETCH_ASSOC) ?: null;
         if ($user && !empty($_SESSION['loggedin']) && $_SESSION['loggedin'] === true) {
             $isOwnProfile = (string)($_SESSION['id'] ?? '') === (string)$user['id'];
+        }
+        if ($user) {
+            try {
+                $itemsStmt = $pdo->prepare('SELECT c.item_code, c.item_name, c.icon_text FROM avatar_equipped_items e JOIN avatar_catalog_items c ON c.id = e.item_id WHERE e.user_id = :user_id ORDER BY e.slot_name');
+                $itemsStmt->execute([':user_id' => (int)$user['id']]);
+                $profileEquippedItems = $itemsStmt->fetchAll(PDO::FETCH_ASSOC);
+            } catch (PDOException $itemError) {
+                error_log('Project Vapor profile accessory load error: ' . $itemError->getMessage());
+            }
         }
         if ($user && !empty($user['last_seen'])) {
             $lastSeen = strtotime((string)$user['last_seen']);
@@ -69,6 +80,13 @@ include __DIR__ . '/global.php';
   <?php else: ?>
     <section class="panel profile-hero">
       <div class="profile-avatar profile-avatar-preview" aria-hidden="true">
+          <?php foreach ($profileEquippedItems as $profileItem): ?>
+            <?php
+              $profileAccessoryClasses = ['classic_blue_cap'=>'mini-cap','golden_crown'=>'mini-crown','retro_headphones'=>'mini-headphones','square_shades'=>'mini-shades'];
+              $profileAccessoryClass = $profileAccessoryClasses[$profileItem['item_code']] ?? 'mini-accessory-generic';
+            ?>
+            <span class="mini-accessory <?php echo vapor_profile_escape($profileAccessoryClass); ?>" title="<?php echo vapor_profile_escape($profileItem['item_name']); ?>"><?php echo vapor_profile_escape($profileItem['icon_text']); ?></span>
+          <?php endforeach; ?>
           <span class="mini-head" style="background:<?php echo vapor_profile_escape($user['skin_color'] ?: '#F2C9A5'); ?>"><i></i></span>
           <span class="mini-body" style="background:<?php echo vapor_profile_escape($user['shirt_color'] ?: '#2878C8'); ?>"></span>
           <span class="mini-legs" style="background:<?php echo vapor_profile_escape($user['pants_color'] ?: '#354B70'); ?>"></span>
@@ -133,9 +151,9 @@ include __DIR__ . '/global.php';
 </main>
 <style>
 .profile-hero{padding:clamp(22px,4vw,34px);display:flex;align-items:center;gap:24px;background:linear-gradient(115deg,#fff 0%,#f3f8ff 100%)}
-.profile-avatar{width:112px;height:112px;flex:none;border-radius:18px;background:linear-gradient(145deg,#dceafa,#b8d4f2);display:flex;flex-direction:column;align-items:center;justify-content:center;box-shadow:inset 0 -7px 0 #0b3e7a18;overflow:hidden;position:relative}.mini-head{width:35px;height:31px;border:2px solid #34475d55;border-radius:4px;position:relative;z-index:2}.mini-head i{position:absolute;left:8px;top:11px;width:4px;height:4px;background:#26313d;box-shadow:13px 0 #26313d}.mini-body{width:48px;height:34px;border:2px solid #34475d55;border-radius:3px}.mini-legs{width:39px;height:26px;border-left:2px solid #34475d55;border-right:2px solid #34475d55;position:relative}.mini-legs:after{content:"";position:absolute;left:17px;height:100%;border-left:2px solid #34475d55}
+.profile-avatar{width:112px;height:112px;flex:none;border-radius:18px;background:linear-gradient(145deg,#dceafa,#b8d4f2);display:flex;flex-direction:column;align-items:center;justify-content:center;box-shadow:inset 0 -7px 0 #0b3e7a18;overflow:hidden;position:relative}.mini-accessory{position:absolute;z-index:5;line-height:1;pointer-events:none}.mini-cap,.mini-crown,.mini-headphones{top:8px;left:50%;transform:translateX(-50%);font-size:25px}.mini-shades{top:34px;left:50%;transform:translateX(-50%);font-size:19px}.mini-accessory-generic{top:7px;left:50%;transform:translateX(-50%);font-size:22px}.mini-head{width:35px;height:31px;border:2px solid #34475d55;border-radius:4px;position:relative;z-index:2}.mini-head i{position:absolute;left:8px;top:11px;width:4px;height:4px;background:#26313d;box-shadow:13px 0 #26313d}.mini-body{width:48px;height:34px;border:2px solid #34475d55;border-radius:3px}.mini-legs{width:39px;height:26px;border-left:2px solid #34475d55;border-right:2px solid #34475d55;position:relative}.mini-legs:after{content:"";position:absolute;left:17px;height:100%;border-left:2px solid #34475d55}
 .profile-label{font-size:12px;letter-spacing:1.4px;font-weight:850;color:#1769c2}.profile-main h1{font-size:clamp(28px,5vw,38px);margin:4px 0 0;color:#183b63;overflow-wrap:anywhere}.profile-handle{color:#718198;margin:0 0 15px}.profile-actions{display:flex;gap:9px;flex-wrap:wrap}
 .profile-columns{display:grid;grid-template-columns:1fr 1fr;gap:16px;margin-top:17px}.profile-card{padding:22px}.profile-card h2,.profile-empty h2{font-size:19px;margin:0 0 13px;color:#183b63}.muted,.profile-empty p{color:#718198;margin:0}.profile-card dl{margin:0}.profile-card dl div{display:flex;justify-content:space-between;gap:15px;padding:9px 0;border-top:1px solid #edf1f6}.profile-card dt{color:#718198}.profile-card dd{margin:0;font-weight:700;text-align:right;overflow-wrap:anywhere}.profile-empty{padding:21px;margin-top:17px}.profile-bio{white-space:normal;overflow-wrap:anywhere;margin:0;color:#43536a}.bio-editor{margin-top:18px;padding-top:15px;border-top:1px solid #edf1f6;display:grid;gap:8px}.bio-editor label{font-weight:750;color:#43536a}.bio-editor textarea{width:100%;resize:vertical;border:1px solid #cbd8e7;border-radius:9px;padding:10px;font:inherit}.bio-editor small{color:#718198}.bio-editor button{justify-self:start}.presence-dot{display:inline-block;width:9px;height:9px;border-radius:50%;margin-right:7px;background:#9aa6b5}.presence-dot.online{background:#20a45b;box-shadow:0 0 0 3px #20a45b20}.profile-message{padding:35px;text-align:center}.profile-message p{color:#718198}
-@media(max-width:650px){.profile-hero{align-items:flex-start;gap:16px}.profile-avatar{width:78px;height:78px;border-radius:14px}.mini-head{width:27px;height:24px}.mini-body{width:37px;height:25px}.mini-legs{width:31px;height:20px}.profile-columns{grid-template-columns:1fr}.profile-card{padding:18px}}
+@media(max-width:650px){.profile-hero{align-items:flex-start;gap:16px}.profile-avatar{width:78px;height:78px;border-radius:14px}.mini-cap,.mini-crown,.mini-headphones{font-size:20px;top:5px}.mini-shades{font-size:15px;top:24px}.mini-accessory-generic{font-size:18px;top:5px}.mini-head{width:27px;height:24px}.mini-body{width:37px;height:25px}.mini-legs{width:31px;height:20px}.profile-columns{grid-template-columns:1fr}.profile-card{padding:18px}}
 </style>
 <?php include __DIR__ . '/footer.php'; ?>

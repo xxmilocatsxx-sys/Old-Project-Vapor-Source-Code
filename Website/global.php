@@ -66,6 +66,7 @@ if ($isLoggedIn) {
         <a href="/messages.php">Messages</a>
         <a href="/notifications.php">Notifications<?php if ($unreadNotifications > 0): ?> <span class="nav-notification-count"><?php echo $unreadNotifications > 99 ? '99+' : $unreadNotifications; ?></span><?php endif; ?></a>
         <a href="/account-settings.php">Settings</a>
+        <a href="/blocked-users.php">Blocked players</a>
         <?php if ($isAdminUser): ?><a href="/admin/reports.php">Moderation</a><?php endif; ?>
       <?php endif; ?>
       <a href="/avatar-shop.php">Avatar Shop</a>

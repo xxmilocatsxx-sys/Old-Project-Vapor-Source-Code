@@ -21,6 +21,13 @@ if (empty($_SESSION['messages_csrf'])) {
     $_SESSION['messages_csrf'] = bin2hex(random_bytes(32));
 }
 
+function vapor_messages_accepts_messages(PDO $pdo, int $recipientId): bool {
+    $stmt = $pdo->prepare('SELECT allow_messages FROM user_settings WHERE user_id = :id LIMIT 1');
+    $stmt->execute([':id' => $recipientId]);
+    $setting = $stmt->fetchColumn();
+    return $setting === false || (int)$setting === 1;
+}
+
 function vapor_messages_are_friends(PDO $pdo, int $myId, int $otherId): bool {
     $blocked = $pdo->prepare('SELECT id FROM user_blocks WHERE (blocker_id = :me AND blocked_id = :other) OR (blocker_id = :other2 AND blocked_id = :me2) LIMIT 1');
     $blocked->execute([':me' => $myId, ':other' => $otherId, ':other2' => $otherId, ':me2' => $myId]);
@@ -47,6 +54,8 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         try {
             if (!vapor_messages_are_friends($pdo, $myId, (int)$recipientId)) {
                 $error = 'You can only message players who are your friends.';
+            } elseif (!vapor_messages_accepts_messages($pdo, (int)$recipientId)) {
+                $error = 'This player is not accepting new messages.';
             } else {
                 $insert = $pdo->prepare('INSERT INTO messages (sender_id, recipient_id, message, created_at, is_read) VALUES (:sender, :recipient, :message, NOW(), 0)');
                 $insert->execute([':sender' => $myId, ':recipient' => (int)$recipientId, ':message' => $body]);

@@ -57,6 +57,8 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                     $update->execute([':username' => $newUsername, ':id' => $userId]);
                     $pdo->commit();
 
+                    // Rotate the session identifier after this sensitive account change.
+                    session_regenerate_id(true);
                     $_SESSION['username'] = $newUsername;
                     $currentUsername = $newUsername;
                     $success = 'Your username has been changed. Your account, friends, followers, and inventory are unchanged.';

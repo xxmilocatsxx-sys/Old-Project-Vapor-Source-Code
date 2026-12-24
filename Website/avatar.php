@@ -83,13 +83,13 @@ include __DIR__.'/global.php';
             ?>
             <span class="avatar-accessory <?php echo vapor_avatar_escape($accessoryClass); ?>" title="<?php echo vapor_avatar_escape($equipped['item_name']); ?>" aria-label="<?php echo vapor_avatar_escape($equipped['item_name']); ?>"><?php echo vapor_avatar_escape($equipped['icon_text']); ?></span>
           <?php endforeach; ?>
-          <div class="avatar-head" style="background:<?php echo vapor_avatar_escape($look['skin_color']); ?>">
+          <div class="avatar-head" id="preview-head" style="background:<?php echo vapor_avatar_escape($look['skin_color']); ?>">
             <span class="avatar-eye eye-left"></span><span class="avatar-eye eye-right"></span>
-            <span class="avatar-mouth face-<?php echo vapor_avatar_escape($look['face_style']); ?>"></span>
+            <span class="avatar-mouth face-<?php echo vapor_avatar_escape($look['face_style']); ?>" id="preview-face"></span>
           </div>
-          <div class="avatar-torso" style="background:<?php echo vapor_avatar_escape($look['shirt_color']); ?>"></div>
-          <div class="avatar-arms"><span style="background:<?php echo vapor_avatar_escape($look['skin_color']); ?>"></span><span style="background:<?php echo vapor_avatar_escape($look['skin_color']); ?>"></span></div>
-          <div class="avatar-legs"><span style="background:<?php echo vapor_avatar_escape($look['pants_color']); ?>"></span><span style="background:<?php echo vapor_avatar_escape($look['pants_color']); ?>"></span></div>
+          <div class="avatar-torso" id="preview-shirt" style="background:<?php echo vapor_avatar_escape($look['shirt_color']); ?>"></div>
+          <div class="avatar-arms"><span id="preview-arm-left" style="background:<?php echo vapor_avatar_escape($look['skin_color']); ?>"></span><span id="preview-arm-right" style="background:<?php echo vapor_avatar_escape($look['skin_color']); ?>"></span></div>
+          <div class="avatar-legs"><span id="preview-leg-left" style="background:<?php echo vapor_avatar_escape($look['pants_color']); ?>"></span><span id="preview-leg-right" style="background:<?php echo vapor_avatar_escape($look['pants_color']); ?>"></span></div>
         </div>
       </div>
       <p class="preview-caption">Classic block avatar · No uploads required</p>
@@ -115,4 +115,27 @@ include __DIR__.'/global.php';
 .avatar-heading{display:flex;justify-content:space-between;align-items:center;gap:18px;margin-bottom:18px}.avatar-heading-actions{display:flex;gap:9px;flex-wrap:wrap}.avatar-heading h1{margin:0;color:#183b63;font-size:clamp(28px,5vw,38px)}.avatar-heading p{color:#65758b;margin:5px 0 0}.avatar-heading .eyebrow{font-size:12px;letter-spacing:1.4px;font-weight:850;color:#1769c2;margin:0}.avatar-layout{display:grid;grid-template-columns:minmax(0,1fr) minmax(280px,1fr);gap:18px}.preview-panel,.editor-panel{padding:22px}.preview-panel h2,.editor-panel h2{font-size:20px;color:#183b63;margin:0 0 16px}.avatar-stage{min-height:350px;border-radius:12px;background:linear-gradient(#eaf4ff,#dceafa);display:grid;place-items:center;overflow:hidden}.block-avatar{position:relative;width:170px;height:280px;display:flex;flex-direction:column;align-items:center;filter:drop-shadow(0 9px 5px #23476b25)}.avatar-accessory{position:absolute;z-index:6;line-height:1;pointer-events:none}.accessory-cap{top:-20px;left:50%;transform:translateX(-50%);font-size:37px;filter:drop-shadow(0 2px 1px #203b5b55)}.accessory-crown{top:-23px;left:50%;transform:translateX(-50%);font-size:39px;color:#d69b17;text-shadow:0 1px #fff,1px 2px #8c6410}.accessory-headphones{top:12px;left:50%;transform:translateX(-50%);font-size:36px;color:#293b55;text-shadow:0 1px #fff}.accessory-shades{top:26px;left:50%;transform:translateX(-50%);font-size:27px;color:#182b40;text-shadow:0 1px 2px #fff}.accessory-generic{top:-20px;left:50%;transform:translateX(-50%);font-size:31px}.avatar-head{width:86px;height:82px;border:3px solid #a76f4d55;border-radius:7px;position:relative;z-index:2}.avatar-eye{position:absolute;top:29px;width:7px;height:9px;background:#28313c;border-radius:50%}.eye-left{left:20px}.eye-right{right:20px}.avatar-mouth{position:absolute;left:33px;top:51px;width:18px;height:7px;border-bottom:3px solid #8b463c;border-radius:0 0 12px 12px}.face-happy{height:10px;border-bottom-width:4px}.face-cool:before,.face-cool:after{content:"";position:absolute;top:-23px;width:23px;height:12px;background:#263747;border-radius:3px}.face-cool:before{left:-7px}.face-cool:after{right:-7px}.avatar-torso{width:112px;height:94px;margin-top:5px;border:3px solid #253c5960;border-radius:5px;z-index:1}.avatar-arms{position:absolute;top:91px;width:164px;display:flex;justify-content:space-between}.avatar-arms span{width:25px;height:94px;border:2px solid #253c5940;border-radius:4px}.avatar-legs{display:flex;gap:7px;margin-top:0}.avatar-legs span{width:51px;height:91px;border:3px solid #253c5960;border-radius:3px}.preview-caption{text-align:center;color:#718198;font-size:13px;margin:13px 0 0}.editor-panel form{display:grid;gap:9px}.editor-panel label{font-weight:750;color:#40536c;margin-top:5px}.editor-panel select{width:100%;padding:12px;border:1px solid #cbd8e7;border-radius:9px;background:#fff;color:#26384e;font:inherit}.save-avatar{margin-top:10px;width:100%;border:0;cursor:pointer;font:inherit}.notice{padding:13px 15px;border-radius:9px;margin:0 0 15px;font-weight:650}.notice-error{background:#fff0ef;color:#9d302b;border:1px solid #f0c8c5}.notice-success{background:#eaf8ef;color:#17683a;border:1px solid #c7e8d2}
 @media(max-width:700px){.avatar-heading{align-items:flex-start;flex-direction:column}.avatar-heading-actions{width:100%}.avatar-heading-actions .button{flex:1}.avatar-layout{grid-template-columns:1fr}.preview-panel,.editor-panel{padding:17px}.avatar-stage{min-height:310px}}
 </style>
+<script>
+(function () {
+  const fields = ['skin_color', 'shirt_color', 'pants_color', 'face_style'];
+  const get = (id) => document.getElementById(id);
+  const skin = get('skin_color');
+  const shirt = get('shirt_color');
+  const pants = get('pants_color');
+  const face = get('face_style');
+  if (!skin || !shirt || !pants || !face) return;
+  function updatePreview() {
+    const skinColor = skin.value;
+    const pantsColor = pants.value;
+    get('preview-head').style.background = skinColor;
+    get('preview-arm-left').style.background = skinColor;
+    get('preview-arm-right').style.background = skinColor;
+    get('preview-shirt').style.background = shirt.value;
+    get('preview-leg-left').style.background = pantsColor;
+    get('preview-leg-right').style.background = pantsColor;
+    get('preview-face').className = 'avatar-mouth face-' + face.value;
+  }
+  fields.forEach((id) => get(id).addEventListener('change', updatePreview));
+})();
+</script>
 <?php include __DIR__.'/footer.php'; ?>

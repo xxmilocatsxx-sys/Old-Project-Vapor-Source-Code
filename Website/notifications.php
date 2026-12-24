@@ -46,7 +46,7 @@ include __DIR__ . '/global.php';
   <section class="panel notification-list">
     <?php if (!$notifications): ?><div class="notification-empty"><h2>You're all caught up!</h2><p>New activity will appear here.</p></div><?php else: ?>
       <?php foreach ($notifications as $item): ?>
-        <?php $actor = $item['username'] ?: 'A player'; $target = (string)$item['target_url']; if ($target === '' || $target[0] !== '/') $target = '/'; ?>
+        <?php $actor = $item['username'] ?: 'A player'; $target = (string)$item['target_url']; if ($target === '' || $target[0] !== '/' || str_starts_with($target, '//')) $target = '/'; ?>
         <a class="notification-item <?php echo (int)$item['is_read'] === 0 ? 'unread' : ''; ?>" href="<?php echo vapor_notifications_escape($target); ?>">
           <span class="notification-avatar"><?php echo vapor_notifications_escape(strtoupper(substr($actor, 0, 1))); ?></span>
           <span class="notification-copy"><strong><?php echo vapor_notifications_escape($actor); ?></strong> <?php echo vapor_notifications_escape($item['message']); ?><small><?php echo vapor_notifications_escape(date('M j, Y · g:i a', strtotime($item['created_at']))); ?></small></span>

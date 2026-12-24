@@ -9,12 +9,46 @@ function vapor_browse_escape($value) {
 $search = trim((string)($_GET['q'] ?? ''));
 $players = [];
 $playerError = '';
+$viewerId = (!empty($_SESSION['loggedin']) && $_SESSION['loggedin'] === true) ? (int)($_SESSION['id'] ?? 0) : 0;
 try {
+    // Only list public profiles, plus friends-only profiles visible to an accepted friend.
+    // Private profiles are never exposed in the public directory.
+    $visibilitySql = "(
+        COALESCE(s.profile_visibility, 'public') = 'public'
+        OR (
+            s.profile_visibility = 'friends'
+            AND :viewer_id > 0
+            AND EXISTS (
+                SELECT 1 FROM friendships f
+                WHERE f.status = 'accepted'
+                  AND f.user_low_id = LEAST(:viewer_low, u.id)
+                  AND f.user_high_id = GREATEST(:viewer_high, u.id)
+            )
+        )
+    )";
     if ($search !== '') {
-        $stmt = $pdo->prepare('SELECT id, username, created_at FROM users WHERE username LIKE :query ORDER BY username LIMIT 30');
-        $stmt->execute([':query' => '%' . $search . '%']);
+        $stmt = $pdo->prepare("SELECT u.id, u.username, u.created_at
+            FROM users u
+            LEFT JOIN user_settings s ON s.user_id = u.id
+            WHERE u.username LIKE :query AND $visibilitySql
+            ORDER BY u.username LIMIT 30");
+        $stmt->execute([
+            ':query' => '%' . $search . '%',
+            ':viewer_id' => $viewerId,
+            ':viewer_low' => $viewerId,
+            ':viewer_high' => $viewerId
+        ]);
     } else {
-        $stmt = $pdo->query('SELECT id, username, created_at FROM users ORDER BY id DESC LIMIT 30');
+        $stmt = $pdo->prepare("SELECT u.id, u.username, u.created_at
+            FROM users u
+            LEFT JOIN user_settings s ON s.user_id = u.id
+            WHERE $visibilitySql
+            ORDER BY u.id DESC LIMIT 30");
+        $stmt->execute([
+            ':viewer_id' => $viewerId,
+            ':viewer_low' => $viewerId,
+            ':viewer_high' => $viewerId
+        ]);
     }
     $players = $stmt->fetchAll(PDO::FETCH_ASSOC);
 } catch (PDOException $e) {

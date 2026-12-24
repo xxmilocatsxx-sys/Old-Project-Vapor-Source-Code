@@ -24,7 +24,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && !empty($_SESSION['loggedin']) && $_
     $bio = trim((string)($_POST['bio'] ?? ''));
     if (empty($_SESSION['profile_csrf']) || !hash_equals($_SESSION['profile_csrf'], $token)) {
         $errorMessage = 'Your session check expired. Reload the page and try again.';
-    } elseif (mb_strlen($bio, 'UTF-8') > 500) {
+    } elseif (preg_match_all('/./us', $bio, $bioCharacters) === false || count($bioCharacters[0]) > 500) {
         $errorMessage = 'Your description must be 500 characters or fewer.';
     } else {
         try {

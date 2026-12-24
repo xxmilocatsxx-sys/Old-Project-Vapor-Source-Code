@@ -14,13 +14,27 @@ try {
     $owner = $ownerStmt->fetch(PDO::FETCH_ASSOC) ?: null;
     if ($owner) {
         $ownerId = (int)$owner['id'];
-        if ($type === 'followers') {
+        $viewerId = !empty($_SESSION['loggedin']) && $_SESSION['loggedin'] === true ? (int)($_SESSION['id'] ?? 0) : 0;
+        $isOwner = $viewerId === $ownerId && $viewerId > 0;
+        $privacy = $pdo->prepare('SELECT profile_visibility FROM user_settings WHERE user_id = :id LIMIT 1');
+        $privacy->execute([':id' => $ownerId]);
+        $visibility = (string)($privacy->fetchColumn() ?: 'public');
+        if (!$isOwner && $visibility === 'private') {
+            $owner = null;
+        } elseif (!$isOwner && $visibility === 'friends') {
+            $low = min($viewerId, $ownerId);
+            $high = max($viewerId, $ownerId);
+            $friendCheck = $pdo->prepare("SELECT id FROM friendships WHERE user_low_id = :low AND user_high_id = :high AND status = 'accepted' LIMIT 1");
+            $friendCheck->execute([':low' => $low, ':high' => $high]);
+            if ($viewerId < 1 || !$friendCheck->fetchColumn()) $owner = null;
+        }
+        if ($owner && $type === 'followers') {
             $stmt = $pdo->prepare('SELECT u.id, u.username, u.display_name FROM follows f JOIN users u ON u.id = f.follower_id WHERE f.followed_id = :id ORDER BY f.created_at DESC');
             $stmt->execute([':id' => $ownerId]);
-        } elseif ($type === 'following') {
+        } elseif ($owner && $type === 'following') {
             $stmt = $pdo->prepare('SELECT u.id, u.username, u.display_name FROM follows f JOIN users u ON u.id = f.followed_id WHERE f.follower_id = :id ORDER BY f.created_at DESC');
             $stmt->execute([':id' => $ownerId]);
-        } else {
+        } elseif ($owner) {
             $stmt = $pdo->prepare("SELECT u.id, u.username, u.display_name FROM friendships f JOIN users u ON u.id = IF(f.user_low_id = :id1, f.user_high_id, f.user_low_id) WHERE (f.user_low_id = :id2 OR f.user_high_id = :id3) AND f.status = 'accepted' ORDER BY u.username");
             $stmt->execute([':id1' => $ownerId, ':id2' => $ownerId, ':id3' => $ownerId]);
         }

@@ -2,7 +2,8 @@
 -- Adds profile descriptions and last-seen tracking without replacing existing accounts.
 
 ALTER TABLE `users`
-  ADD COLUMN `bio` varchar(500) NOT NULL DEFAULT '' AFTER `username`;
+  ADD COLUMN `display_name` varchar(30) NOT NULL DEFAULT '' AFTER `username`,
+  ADD COLUMN `bio` varchar(500) NOT NULL DEFAULT '' AFTER `display_name`;
 
 CREATE TABLE IF NOT EXISTS `player_presence` (
   `user_id` int(11) NOT NULL,

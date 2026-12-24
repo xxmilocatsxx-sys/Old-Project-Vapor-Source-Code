@@ -36,6 +36,11 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             if (!$checkUser->fetchColumn()) {
                 $error = 'That player could not be found.';
             } else {
+                $blockCheck = $pdo->prepare('SELECT id FROM user_blocks WHERE (blocker_id = :me AND blocked_id = :them) OR (blocker_id = :them2 AND blocked_id = :me2) LIMIT 1');
+                $blockCheck->execute([':me' => $myId, ':them' => $friendId, ':them2' => $friendId, ':me2' => $myId]);
+                if ($blockCheck->fetchColumn()) {
+                    $error = 'This friend action is unavailable because one of you has blocked the other.';
+                } else {
                 $find = $pdo->prepare('SELECT id, requester_id, status FROM friendships WHERE user_low_id = :low AND user_high_id = :high LIMIT 1');
                 $find->execute([':low' => $low, ':high' => $high]);
                 $relationship = $find->fetch(PDO::FETCH_ASSOC);
@@ -70,6 +75,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                     $notify->execute([':recipient' => (int)$relationship['requester_id'], ':actor' => $myId, ':message' => 'accepted your friend request.', ':url' => '/profile.php?user=' . rawurlencode((string)($_SESSION['username'] ?? ''))]);
                 } else {
                     $error = 'That friend action is no longer available.';
+                }
                 }
             }
         } catch (PDOException $e) {

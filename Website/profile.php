@@ -18,6 +18,7 @@ $successMessage = '';
 if (!empty($_SESSION['loggedin']) && $_SESSION['loggedin'] === true) {
     if (empty($_SESSION['profile_csrf'])) $_SESSION['profile_csrf'] = bin2hex(random_bytes(32));
     if (empty($_SESSION['friends_csrf'])) $_SESSION['friends_csrf'] = bin2hex(random_bytes(32));
+    if (empty($_SESSION['block_csrf'])) $_SESSION['block_csrf'] = bin2hex(random_bytes(32));
 }
 
 if ($_SERVER['REQUEST_METHOD'] === 'POST' && !empty($_SESSION['loggedin']) && $_SESSION['loggedin'] === true) {

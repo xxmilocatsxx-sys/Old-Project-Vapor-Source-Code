@@ -79,7 +79,7 @@ include __DIR__ . '/global.php';
         <p class="profile-handle">@<?php echo vapor_profile_escape($user['username']); ?></p>
         <div class="profile-actions">
           <?php if ($isOwnProfile): ?>
-            <a class="button button-primary" href="/avatar.php">Edit avatar</a><a class="button button-outline" href="/dashboard.php">Account dashboard</a>
+            <a class="button button-primary" href="/avatar.php">Edit avatar</a><a class="button button-outline" href="/inventory.php">My inventory</a><a class="button button-outline" href="/avatar-shop.php">Avatar Shop</a><a class="button button-outline" href="/dashboard.php">Account dashboard</a>
           <?php else: ?>
             <?php if (!empty($_SESSION['loggedin']) && $_SESSION['loggedin'] === true): ?>
               <form method="post" action="/friends.php">

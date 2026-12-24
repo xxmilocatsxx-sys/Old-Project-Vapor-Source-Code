@@ -44,6 +44,7 @@ $currentUsername = $isLoggedIn ? (string)($_SESSION["username"] ?? "") : "";
       <a href="/browse/">Browse</a>
       <a href="/groups/">Groups</a>
       <a href="/friends.php">Friends</a>
+      <a href="/avatar-shop.php">Avatar Shop</a>
       <a href="/forum/">Forum</a>
     </nav>
     <div class="nav-actions">

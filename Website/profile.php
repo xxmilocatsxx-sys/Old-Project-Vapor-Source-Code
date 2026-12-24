@@ -32,6 +32,10 @@ if ($requestedUsername !== '') {
     }
 }
 
+if (!empty($_SESSION['loggedin']) && $_SESSION['loggedin'] === true && empty($_SESSION['friends_csrf'])) {
+    $_SESSION['friends_csrf'] = bin2hex(random_bytes(32));
+}
+
 include __DIR__ . '/global.php';
 ?>
 <main class="page-shell">

@@ -28,15 +28,29 @@ try {
             $friendCheck->execute([':low' => $low, ':high' => $high]);
             if ($viewerId < 1 || !$friendCheck->fetchColumn()) $owner = null;
         }
+        // Respect each listed player's own profile visibility as well as the list owner's visibility.
+        $visibilityFilter = " AND (COALESCE(us.profile_visibility, 'public') = 'public'
+            OR u.id = :viewer_self
+            OR (us.profile_visibility = 'friends' AND EXISTS (
+                SELECT 1 FROM friendships pf
+                WHERE pf.user_low_id = IF(u.id < :viewer_low, u.id, :viewer_low)
+                  AND pf.user_high_id = IF(u.id < :viewer_high, :viewer_high, u.id)
+                  AND pf.status = 'accepted'
+            )))";
+        $visibilityParams = [
+            ':viewer_self' => $viewerId,
+            ':viewer_low' => $viewerId,
+            ':viewer_high' => $viewerId
+        ];
         if ($owner && $type === 'followers') {
-            $stmt = $pdo->prepare('SELECT u.id, u.username, u.display_name FROM follows f JOIN users u ON u.id = f.follower_id WHERE f.followed_id = :id ORDER BY f.created_at DESC');
-            $stmt->execute([':id' => $ownerId]);
+            $stmt = $pdo->prepare("SELECT u.id, u.username, u.display_name FROM follows f JOIN users u ON u.id = f.follower_id LEFT JOIN user_settings us ON us.user_id = u.id WHERE f.followed_id = :id" . $visibilityFilter . " ORDER BY f.created_at DESC");
+            $stmt->execute(array_merge([':id' => $ownerId], $visibilityParams));
         } elseif ($owner && $type === 'following') {
-            $stmt = $pdo->prepare('SELECT u.id, u.username, u.display_name FROM follows f JOIN users u ON u.id = f.followed_id WHERE f.follower_id = :id ORDER BY f.created_at DESC');
-            $stmt->execute([':id' => $ownerId]);
+            $stmt = $pdo->prepare("SELECT u.id, u.username, u.display_name FROM follows f JOIN users u ON u.id = f.followed_id LEFT JOIN user_settings us ON us.user_id = u.id WHERE f.follower_id = :id" . $visibilityFilter . " ORDER BY f.created_at DESC");
+            $stmt->execute(array_merge([':id' => $ownerId], $visibilityParams));
         } elseif ($owner) {
-            $stmt = $pdo->prepare("SELECT u.id, u.username, u.display_name FROM friendships f JOIN users u ON u.id = IF(f.user_low_id = :id1, f.user_high_id, f.user_low_id) WHERE (f.user_low_id = :id2 OR f.user_high_id = :id3) AND f.status = 'accepted' ORDER BY u.username");
-            $stmt->execute([':id1' => $ownerId, ':id2' => $ownerId, ':id3' => $ownerId]);
+            $stmt = $pdo->prepare("SELECT u.id, u.username, u.display_name FROM friendships f JOIN users u ON u.id = IF(f.user_low_id = :id1, f.user_high_id, f.user_low_id) LEFT JOIN user_settings us ON us.user_id = u.id WHERE (f.user_low_id = :id2 OR f.user_high_id = :id3) AND f.status = 'accepted'" . $visibilityFilter . " ORDER BY u.username");
+            $stmt->execute(array_merge([':id1' => $ownerId, ':id2' => $ownerId, ':id3' => $ownerId], $visibilityParams));
         }
         $people = $stmt->fetchAll(PDO::FETCH_ASSOC);
     }

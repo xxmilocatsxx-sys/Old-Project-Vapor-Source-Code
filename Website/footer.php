@@ -1,4 +1,8 @@
-<div class="container">
-<div class="card">
-<div class="card-body"><a href="<?php echo SITEDOMAIN;?>" target="_blank"><?php echo SITENAME;?> 2021</a> <div class="card-body">Copyright © <a href="https://corp.roblox.com/" target="_blank">ROBLOX Corporation</a> 2021. We are not affiliated with <a href="https://corp.roblox.com/" target="_blank">ROBLOX Corporation</a>.<br><a href="<?php echo SITEDOMAIN;?>/Legal/Terms.php">Terms of Service</a> | <a href="<?php echo SITEDOMAIN;?>/Legal/Policy.php">Privacy Policy</a> | <a href="https://discord.gg/e9aqvW5eQ4">Discord Server</a></div> 
-</div></div>
+<footer class="site-footer">
+  <div class="footer-inner">
+    <div><strong><?php echo htmlspecialchars(defined("SITENAME") ? SITENAME : "Project Vapor", ENT_QUOTES, "UTF-8"); ?></strong> · Independent community revival project.</div>
+    <div>Not affiliated with Roblox Corporation. Respect the rights of original creators.</div>
+  </div>
+</footer>
+</body>
+</html>

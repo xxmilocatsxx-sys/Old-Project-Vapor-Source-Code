@@ -48,6 +48,26 @@ if ($requestedUsername !== '') {
         $stmt = $pdo->prepare('SELECT u.id, u.username, u.bio, u.created_at, a.skin_color, a.shirt_color, a.pants_color, a.face_style, p.last_seen FROM users u LEFT JOIN avatar_looks a ON a.user_id = u.id LEFT JOIN player_presence p ON p.user_id = u.id WHERE u.username = :username LIMIT 1');
         $stmt->execute([':username' => $requestedUsername]);
         $user = $stmt->fetch(PDO::FETCH_ASSOC) ?: null;
+        if ($user) {
+            try {
+                $privacyStmt = $pdo->prepare("SELECT profile_visibility FROM user_settings WHERE user_id = :id LIMIT 1");
+                $privacyStmt->execute([':id' => (int)$user['id']]);
+                $visibility = (string)($privacyStmt->fetchColumn() ?: 'public');
+                $viewerIsOwner = !empty($_SESSION['loggedin']) && $_SESSION['loggedin'] === true && (int)($_SESSION['id'] ?? 0) === (int)$user['id'];
+                if (!$viewerIsOwner && $visibility === 'private') {
+                    $user = null;
+                } elseif (!$viewerIsOwner && $visibility === 'friends') {
+                    $viewerId = (int)($_SESSION['id'] ?? 0);
+                    $low = min($viewerId, (int)$user['id']);
+                    $high = max($viewerId, (int)$user['id']);
+                    $friendCheck = $pdo->prepare("SELECT id FROM friendships WHERE user_low_id = :low AND user_high_id = :high AND status = 'accepted' LIMIT 1");
+                    $friendCheck->execute([':low' => $low, ':high' => $high]);
+                    if ($viewerId < 1 || !$friendCheck->fetchColumn()) $user = null;
+                }
+            } catch (PDOException $privacyError) {
+                error_log('Project Vapor profile privacy lookup error: ' . $privacyError->getMessage());
+            }
+        }
         if ($user && !empty($_SESSION['loggedin']) && $_SESSION['loggedin'] === true) {
             $isOwnProfile = (string)($_SESSION['id'] ?? '') === (string)$user['id'];
         }

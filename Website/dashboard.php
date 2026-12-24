@@ -22,6 +22,7 @@ include __DIR__ . '/global.php';
     <p style="color:#65758b;margin:10px 0 22px;">You're signed in to Project Vapor.</p>
     <div style="display:flex;gap:10px;flex-wrap:wrap;">
       <a class="button button-primary" href="/profile.php">View profile</a>
+      <a class="button button-outline" href="/avatar.php">Edit avatar</a>
       <a class="button button-outline" href="reset-password.php">Change password</a>
       <a class="button button-outline" href="index.php">Back to home</a>
     </div>

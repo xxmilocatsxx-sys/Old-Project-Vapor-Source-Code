@@ -11,26 +11,36 @@ if (empty($_SESSION['account_settings_csrf'])) $_SESSION['account_settings_csrf'
 $error = '';
 $success = '';
 $visibility = 'public';
+$allowFriendRequests = 1;
+$allowMessages = 1;
 try {
-    $load = $pdo->prepare('SELECT profile_visibility FROM user_settings WHERE user_id = :id LIMIT 1');
+    $load = $pdo->prepare('SELECT profile_visibility, allow_friend_requests, allow_messages FROM user_settings WHERE user_id = :id LIMIT 1');
     $load->execute([':id' => $myId]);
     $saved = $load->fetchColumn();
-    if (in_array($saved, ['public', 'friends', 'private'], true)) $visibility = $saved;
+    if (is_array($saved)) {
+        if (in_array($saved['profile_visibility'], ['public', 'friends', 'private'], true)) $visibility = $saved['profile_visibility'];
+        $allowFriendRequests = (int)$saved['allow_friend_requests'] === 1 ? 1 : 0;
+        $allowMessages = (int)$saved['allow_messages'] === 1 ? 1 : 0;
+    }
 } catch (PDOException $e) {
     $error = 'Settings storage is not ready yet. The SQL setup is saved for the final database step.';
 }
 if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     $token = (string)($_POST['csrf_token'] ?? '');
     $choice = (string)($_POST['profile_visibility'] ?? '');
+    $friendRequestsChoice = isset($_POST['allow_friend_requests']) ? 1 : 0;
+    $messagesChoice = isset($_POST['allow_messages']) ? 1 : 0;
     if (!hash_equals($_SESSION['account_settings_csrf'], $token)) {
         $error = 'Your session check expired. Reload and try again.';
     } elseif (!in_array($choice, ['public', 'friends', 'private'], true)) {
         $error = 'Choose a valid profile visibility option.';
     } else {
         try {
-            $save = $pdo->prepare('INSERT INTO user_settings (user_id, profile_visibility) VALUES (:id, :visibility) ON DUPLICATE KEY UPDATE profile_visibility = VALUES(profile_visibility)');
-            $save->execute([':id' => $myId, ':visibility' => $choice]);
+            $save = $pdo->prepare('INSERT INTO user_settings (user_id, profile_visibility, allow_friend_requests, allow_messages) VALUES (:id, :visibility, :friend_requests, :messages) ON DUPLICATE KEY UPDATE profile_visibility = VALUES(profile_visibility), allow_friend_requests = VALUES(allow_friend_requests), allow_messages = VALUES(allow_messages)');
+            $save->execute([':id' => $myId, ':visibility' => $choice, ':friend_requests' => $friendRequestsChoice, ':messages' => $messagesChoice]);
             $visibility = $choice;
+            $allowFriendRequests = $friendRequestsChoice;
+            $allowMessages = $messagesChoice;
             $success = 'Your privacy settings have been saved.';
         } catch (PDOException $e) {
             error_log('Project Vapor account settings error: ' . $e->getMessage());
@@ -55,6 +65,14 @@ include __DIR__ . '/global.php';
         <label class="settings-choice"><input type="radio" name="profile_visibility" value="public" <?php echo $visibility === 'public' ? 'checked' : ''; ?>><span><strong>Everyone</strong><small>Any visitor can view your profile.</small></span></label>
         <label class="settings-choice"><input type="radio" name="profile_visibility" value="friends" <?php echo $visibility === 'friends' ? 'checked' : ''; ?>><span><strong>Friends only</strong><small>Only you and accepted friends can view it.</small></span></label>
         <label class="settings-choice"><input type="radio" name="profile_visibility" value="private" <?php echo $visibility === 'private' ? 'checked' : ''; ?>><span><strong>Only me</strong><small>Other players cannot view your profile.</small></span></label>
+      </fieldset>
+      <fieldset>
+        <legend>Who can send you friend requests?</legend>
+        <label class="settings-choice"><input type="checkbox" name="allow_friend_requests" value="1" <?php echo $allowFriendRequests ? 'checked' : ''; ?>><span><strong>Allow friend requests</strong><small>Turn this off to stop new friend requests.</small></span></label>
+      </fieldset>
+      <fieldset>
+        <legend>Who can message you?</legend>
+        <label class="settings-choice"><input type="checkbox" name="allow_messages" value="1" <?php echo $allowMessages ? 'checked' : ''; ?>><span><strong>Allow messages from friends</strong><small>Turn this off to stop new messages, even from friends.</small></span></label>
       </fieldset>
       <button class="button button-primary" type="submit">Save privacy settings</button>
       <div class="settings-security"><strong>Account security</strong><p>Change your password regularly and never share it with anyone.</p><a class="button button-outline" href="/reset-password.php">Change password</a></div>

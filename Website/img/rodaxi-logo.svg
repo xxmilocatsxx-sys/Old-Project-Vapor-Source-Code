@@ -1,0 +1,22 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 360" role="img" aria-labelledby="title">
+<title id="title">RODAXI</title>
+<defs>
+  <filter id="shadow" x="-15%" y="-25%" width="135%" height="165%">
+    <feGaussianBlur in="SourceAlpha" stdDeviation="3" result="blur"/>
+    <feOffset in="blur" dx="8" dy="18" result="offset"/>
+    <feComponentTransfer><feFuncA type="linear" slope=".85"/></feComponentTransfer>
+    <feMerge><feMergeNode/><feMergeNode in="SourceGraphic"/></feMerge>
+  </filter>
+  <linearGradient id="red" x1="0" y1="0" x2="0" y2="1">
+    <stop offset="0" stop-color="#ff3028"/><stop offset=".55" stop-color="#e00000"/><stop offset="1" stop-color="#850000"/>
+  </linearGradient>
+  <linearGradient id="face" x1="0" y1="0" x2="0" y2="1">
+    <stop offset="0" stop-color="#fff"/><stop offset="1" stop-color="#e9edf4"/>
+  </linearGradient>
+</defs>
+<g font-family="Impact, Haettenschweiler, 'Arial Black', sans-serif" font-weight="900" text-anchor="middle" paint-order="stroke fill">
+  <text x="600" y="270" font-size="278" letter-spacing="-9" fill="#4b0000" stroke="#4b0000" stroke-width="38" stroke-linejoin="bevel" filter="url(#shadow)">RODAXI</text>
+  <text x="600" y="245" font-size="278" letter-spacing="-9" fill="url(#face)" stroke="url(#red)" stroke-width="34" stroke-linejoin="bevel">RODAXI</text>
+  <text x="600" y="245" font-size="278" letter-spacing="-9" fill="url(#face)" stroke="#ff5b50" stroke-width="5" stroke-linejoin="bevel">RODAXI</text>
+</g>
+</svg>

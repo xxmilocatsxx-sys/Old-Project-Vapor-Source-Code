@@ -17,13 +17,12 @@ try {
         COALESCE(s.profile_visibility, 'public') = 'public'
         OR (
             s.profile_visibility = 'friends'
-            AND :viewer_id > 0
-            AND EXISTS (
+            AND (:viewer_id > 0 AND (u.id = :viewer_self OR EXISTS (
                 SELECT 1 FROM friendships f
                 WHERE f.status = 'accepted'
                   AND f.user_low_id = LEAST(:viewer_low, u.id)
                   AND f.user_high_id = GREATEST(:viewer_high, u.id)
-            )
+            )))
         )
     )";
     if ($search !== '') {
@@ -36,7 +35,8 @@ try {
             ':query' => '%' . $search . '%',
             ':viewer_id' => $viewerId,
             ':viewer_low' => $viewerId,
-            ':viewer_high' => $viewerId
+            ':viewer_high' => $viewerId,
+            ':viewer_self' => $viewerId
         ]);
     } else {
         $stmt = $pdo->prepare("SELECT u.id, u.username, u.created_at

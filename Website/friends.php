@@ -57,11 +57,18 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                             $error = $relationship['status'] === 'accepted' ? 'You are already friends.' : 'A friend request is already pending.';
                         }
                     } else {
+                        $privacy = $pdo->prepare('SELECT allow_friend_requests FROM user_settings WHERE user_id = :id LIMIT 1');
+                        $privacy->execute([':id' => $friendId]);
+                        $requestSetting = $privacy->fetchColumn();
+                        if ($requestSetting !== false && (int)$requestSetting !== 1) {
+                            $error = 'This player is not accepting new friend requests.';
+                        } else {
                         $insert = $pdo->prepare("INSERT INTO friendships (user_low_id, user_high_id, requester_id, status) VALUES (:low, :high, :requester, 'pending')");
                         $insert->execute([':low' => $low, ':high' => $high, ':requester' => $myId]);
                         $notice = 'Friend request sent.';
                         $notify = $pdo->prepare("INSERT INTO notifications (recipient_id, actor_id, type, message, target_url, created_at) VALUES (:recipient, :actor, 'friend_request', :message, :url, NOW())");
                         $notify->execute([':recipient' => (int)$friendId, ':actor' => $myId, ':message' => 'sent you a friend request.', ':url' => '/friends.php']);
+                        }
                     }
                 } elseif ($action === 'remove' && $relationship) {
                     $delete = $pdo->prepare('DELETE FROM friendships WHERE id = :id');

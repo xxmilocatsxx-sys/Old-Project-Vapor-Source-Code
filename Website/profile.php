@@ -20,7 +20,7 @@ $errorMessage = '';
 
 if ($requestedUsername !== '') {
     try {
-        $stmt = $pdo->prepare('SELECT id, username, created_at FROM users WHERE username = :username LIMIT 1');
+        $stmt = $pdo->prepare('SELECT u.id, u.username, u.created_at, a.skin_color, a.shirt_color, a.pants_color, a.face_style FROM users u LEFT JOIN avatar_looks a ON a.user_id = u.id WHERE u.username = :username LIMIT 1');
         $stmt->execute([':username' => $requestedUsername]);
         $user = $stmt->fetch(PDO::FETCH_ASSOC) ?: null;
         if ($user && !empty($_SESSION['loggedin']) && $_SESSION['loggedin'] === true) {
@@ -41,14 +41,18 @@ include __DIR__ . '/global.php';
     <section class="panel profile-message"><div class="profile-avatar">?</div><h1>Profile not found</h1><p>We couldn't find that Project Vapor account.</p><a class="button button-primary" href="/browse/">Browse Project Vapor</a></section>
   <?php else: ?>
     <section class="panel profile-hero">
-      <div class="profile-avatar" aria-hidden="true"><?php echo vapor_profile_escape(strtoupper(substr($user['username'], 0, 1))); ?></div>
+      <div class="profile-avatar profile-avatar-preview" aria-hidden="true">
+          <span class="mini-head" style="background:<?php echo vapor_profile_escape($user['skin_color'] ?: '#F2C9A5'); ?>"><i></i></span>
+          <span class="mini-body" style="background:<?php echo vapor_profile_escape($user['shirt_color'] ?: '#2878C8'); ?>"></span>
+          <span class="mini-legs" style="background:<?php echo vapor_profile_escape($user['pants_color'] ?: '#354B70'); ?>"></span>
+        </div>
       <div class="profile-main">
         <div class="profile-label"><?php echo $isOwnProfile ? 'YOUR PROFILE' : 'PLAYER PROFILE'; ?></div>
         <h1><?php echo vapor_profile_escape($user['username']); ?></h1>
         <p class="profile-handle">@<?php echo vapor_profile_escape($user['username']); ?></p>
         <div class="profile-actions">
           <?php if ($isOwnProfile): ?>
-            <a class="button button-primary" href="/dashboard.php">Account dashboard</a>
+            <a class="button button-primary" href="/avatar.php">Edit avatar</a><a class="button button-outline" href="/dashboard.php">Account dashboard</a>
           <?php else: ?>
             <a class="button button-outline" href="/login/">Log in</a>
           <?php endif; ?>
@@ -80,9 +84,9 @@ include __DIR__ . '/global.php';
 </main>
 <style>
 .profile-hero{padding:clamp(22px,4vw,34px);display:flex;align-items:center;gap:24px;background:linear-gradient(115deg,#fff 0%,#f3f8ff 100%)}
-.profile-avatar{width:112px;height:112px;flex:none;border-radius:18px;background:linear-gradient(145deg,#3d91dc,#1456a0);display:grid;place-items:center;color:white;font-size:48px;font-weight:850;box-shadow:inset 0 -7px 0 #0b3e7a30}
+.profile-avatar{width:112px;height:112px;flex:none;border-radius:18px;background:linear-gradient(145deg,#dceafa,#b8d4f2);display:flex;flex-direction:column;align-items:center;justify-content:center;box-shadow:inset 0 -7px 0 #0b3e7a18;overflow:hidden;position:relative}.mini-head{width:35px;height:31px;border:2px solid #34475d55;border-radius:4px;position:relative;z-index:2}.mini-head i{position:absolute;left:8px;top:11px;width:4px;height:4px;background:#26313d;box-shadow:13px 0 #26313d}.mini-body{width:48px;height:34px;border:2px solid #34475d55;border-radius:3px}.mini-legs{width:39px;height:26px;border-left:2px solid #34475d55;border-right:2px solid #34475d55;position:relative}.mini-legs:after{content:"";position:absolute;left:17px;height:100%;border-left:2px solid #34475d55}
 .profile-label{font-size:12px;letter-spacing:1.4px;font-weight:850;color:#1769c2}.profile-main h1{font-size:clamp(28px,5vw,38px);margin:4px 0 0;color:#183b63;overflow-wrap:anywhere}.profile-handle{color:#718198;margin:0 0 15px}.profile-actions{display:flex;gap:9px;flex-wrap:wrap}
 .profile-columns{display:grid;grid-template-columns:1fr 1fr;gap:16px;margin-top:17px}.profile-card{padding:22px}.profile-card h2,.profile-empty h2{font-size:19px;margin:0 0 13px;color:#183b63}.muted,.profile-empty p{color:#718198;margin:0}.profile-card dl{margin:0}.profile-card dl div{display:flex;justify-content:space-between;gap:15px;padding:9px 0;border-top:1px solid #edf1f6}.profile-card dt{color:#718198}.profile-card dd{margin:0;font-weight:700;text-align:right;overflow-wrap:anywhere}.profile-empty{padding:21px;margin-top:17px}.profile-message{padding:35px;text-align:center}.profile-message p{color:#718198}
-@media(max-width:650px){.profile-hero{align-items:flex-start;gap:16px}.profile-avatar{width:78px;height:78px;border-radius:14px;font-size:34px}.profile-columns{grid-template-columns:1fr}.profile-card{padding:18px}}
+@media(max-width:650px){.profile-hero{align-items:flex-start;gap:16px}.profile-avatar{width:78px;height:78px;border-radius:14px}.mini-head{width:27px;height:24px}.mini-body{width:37px;height:25px}.mini-legs{width:31px;height:20px}.profile-columns{grid-template-columns:1fr}.profile-card{padding:18px}}
 </style>
 <?php include __DIR__ . '/footer.php'; ?>

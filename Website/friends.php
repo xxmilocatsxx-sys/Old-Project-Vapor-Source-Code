@@ -46,8 +46,6 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                             $accept = $pdo->prepare("UPDATE friendships SET status = 'accepted' WHERE id = :id");
                             $accept->execute([':id' => $relationship['id']]);
                             $notice = 'Friend request accepted.';
-                    $notify = $pdo->prepare("INSERT INTO notifications (recipient_id, actor_id, type, message, target_url, created_at) VALUES (:recipient, :actor, 'friend_accepted', :message, :url, NOW())");
-                    $notify->execute([':recipient' => (int)$relationship['requester_id'], ':actor' => $myId, ':message' => 'accepted your friend request.', ':url' => '/friends.php']);
                             $notify = $pdo->prepare("INSERT INTO notifications (recipient_id, actor_id, type, message, target_url, created_at) VALUES (:recipient, :actor, 'friend_accepted', :message, :url, NOW())");
                             $notify->execute([':recipient' => (int)$relationship['requester_id'], ':actor' => $myId, ':message' => 'accepted your friend request.', ':url' => '/profile.php?user=' . rawurlencode((string)($_SESSION['username'] ?? ''))]);
                         } else {
@@ -68,6 +66,8 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                     $accept = $pdo->prepare("UPDATE friendships SET status = 'accepted' WHERE id = :id");
                     $accept->execute([':id' => $relationship['id']]);
                     $notice = 'Friend request accepted.';
+                    $notify = $pdo->prepare("INSERT INTO notifications (recipient_id, actor_id, type, message, target_url, created_at) VALUES (:recipient, :actor, 'friend_accepted', :message, :url, NOW())");
+                    $notify->execute([':recipient' => (int)$relationship['requester_id'], ':actor' => $myId, ':message' => 'accepted your friend request.', ':url' => '/profile.php?user=' . rawurlencode((string)($_SESSION['username'] ?? ''))]);
                 } else {
                     $error = 'That friend action is no longer available.';
                 }

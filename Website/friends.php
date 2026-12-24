@@ -46,6 +46,10 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                             $accept = $pdo->prepare("UPDATE friendships SET status = 'accepted' WHERE id = :id");
                             $accept->execute([':id' => $relationship['id']]);
                             $notice = 'Friend request accepted.';
+                    $notify = $pdo->prepare("INSERT INTO notifications (recipient_id, actor_id, type, message, target_url, created_at) VALUES (:recipient, :actor, 'friend_accepted', :message, :url, NOW())");
+                    $notify->execute([':recipient' => (int)$relationship['requester_id'], ':actor' => $myId, ':message' => 'accepted your friend request.', ':url' => '/friends.php']);
+                            $notify = $pdo->prepare("INSERT INTO notifications (recipient_id, actor_id, type, message, target_url, created_at) VALUES (:recipient, :actor, 'friend_accepted', :message, :url, NOW())");
+                            $notify->execute([':recipient' => (int)$relationship['requester_id'], ':actor' => $myId, ':message' => 'accepted your friend request.', ':url' => '/profile.php?user=' . rawurlencode((string)($_SESSION['username'] ?? ''))]);
                         } else {
                             $error = $relationship['status'] === 'accepted' ? 'You are already friends.' : 'A friend request is already pending.';
                         }
@@ -53,6 +57,8 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                         $insert = $pdo->prepare("INSERT INTO friendships (user_low_id, user_high_id, requester_id, status) VALUES (:low, :high, :requester, 'pending')");
                         $insert->execute([':low' => $low, ':high' => $high, ':requester' => $myId]);
                         $notice = 'Friend request sent.';
+                        $notify = $pdo->prepare("INSERT INTO notifications (recipient_id, actor_id, type, message, target_url, created_at) VALUES (:recipient, :actor, 'friend_request', :message, :url, NOW())");
+                        $notify->execute([':recipient' => (int)$friendId, ':actor' => $myId, ':message' => 'sent you a friend request.', ':url' => '/friends.php']);
                     }
                 } elseif ($action === 'remove' && $relationship) {
                     $delete = $pdo->prepare('DELETE FROM friendships WHERE id = :id');

@@ -21,7 +21,8 @@ include __DIR__ . '/global.php';
     <h1 style="margin:0;color:#183b63;font-size:clamp(28px,5vw,38px);">Welcome, <?php echo vapor_dashboard_escape($username); ?>!</h1>
     <p style="color:#65758b;margin:10px 0 22px;">You're signed in to Project Vapor.</p>
     <div style="display:flex;gap:10px;flex-wrap:wrap;">
-      <a class="button button-primary" href="reset-password.php">Change password</a>
+      <a class="button button-primary" href="/profile.php">View profile</a>
+      <a class="button button-outline" href="reset-password.php">Change password</a>
       <a class="button button-outline" href="index.php">Back to home</a>
     </div>
   </section>

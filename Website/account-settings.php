@@ -75,7 +75,7 @@ include __DIR__ . '/global.php';
         <label class="settings-choice"><input type="checkbox" name="allow_messages" value="1" <?php echo $allowMessages ? 'checked' : ''; ?>><span><strong>Allow messages from friends</strong><small>Turn this off to stop new messages, even from friends.</small></span></label>
       </fieldset>
       <button class="button button-primary" type="submit">Save privacy settings</button>
-      <div class="settings-security"><strong>Account security</strong><p>Change your password regularly and never share it with anyone.</p><a class="button button-outline" href="/reset-password.php">Change password</a></div>
+      <div class="settings-security"><strong>Account security</strong><p>Update your public username separately from your display name.</p><a class="button button-outline" href="/change-username.php">Change username</a><p>Change your password regularly and never share it with anyone.</p><a class="button button-outline" href="/reset-password.php">Change password</a></div>
       <a class="settings-back" href="/dashboard.php">Back to account</a>
     </form>
   </section>

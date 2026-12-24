@@ -74,5 +74,3 @@ document.addEventListener("DOMContentLoaded",function(){
 <?php endif; ?>
 });
 </script>
-<?php endif; ?>
-</script>

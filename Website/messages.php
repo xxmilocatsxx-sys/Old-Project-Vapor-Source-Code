@@ -22,6 +22,9 @@ if (empty($_SESSION['messages_csrf'])) {
 }
 
 function vapor_messages_are_friends(PDO $pdo, int $myId, int $otherId): bool {
+    $blocked = $pdo->prepare('SELECT id FROM user_blocks WHERE (blocker_id = :me AND blocked_id = :other) OR (blocker_id = :other2 AND blocked_id = :me2) LIMIT 1');
+    $blocked->execute([':me' => $myId, ':other' => $otherId, ':other2' => $otherId, ':me2' => $myId]);
+    if ($blocked->fetchColumn()) return false;
     $low = min($myId, $otherId);
     $high = max($myId, $otherId);
     $stmt = $pdo->prepare("SELECT id FROM friendships WHERE user_low_id = :low AND user_high_id = :high AND status = 'accepted' LIMIT 1");

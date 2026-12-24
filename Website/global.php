@@ -33,25 +33,25 @@ $currentUsername = $isLoggedIn ? (string)($_SESSION["username"] ?? "") : "";
 <body>
 <header class="site-header">
   <div class="nav-wrap">
-    <a class="brand" href="<?php echo htmlspecialchars(SITEDOMAIN, ENT_QUOTES, "UTF-8"); ?>">
+    <a class="brand" href="/">
       <img src="<?php echo htmlspecialchars(FULLLOGOPATH, ENT_QUOTES, "UTF-8"); ?>" alt="">
       <span><?php echo htmlspecialchars(defined("SITENAME") ? SITENAME : "Project Vapor", ENT_QUOTES, "UTF-8"); ?></span>
     </a>
     <button class="nav-toggle" type="button" aria-label="Toggle navigation" aria-expanded="false" aria-controls="main-nav">☰</button>
     <nav class="main-nav" id="main-nav" aria-label="Main navigation">
       <a href="<?php echo htmlspecialchars(SITEDOMAIN, ENT_QUOTES, "UTF-8"); ?>">Home</a>
-      <a href="<?php echo htmlspecialchars(SITEDOMAIN, ENT_QUOTES, "UTF-8"); ?>/games">Games</a>
-      <a href="<?php echo htmlspecialchars(SITEDOMAIN, ENT_QUOTES, "UTF-8"); ?>/browse">Browse</a>
-      <a href="<?php echo htmlspecialchars(SITEDOMAIN, ENT_QUOTES, "UTF-8"); ?>/groups">Groups</a>
-      <a href="<?php echo htmlspecialchars(SITEDOMAIN, ENT_QUOTES, "UTF-8"); ?>/forum">Forum</a>
+      <a href="/games/">Games</a>
+      <a href="/browse/">Browse</a>
+      <a href="/groups/">Groups</a>
+      <a href="/forum/">Forum</a>
     </nav>
     <div class="nav-actions">
       <?php if ($isLoggedIn): ?>
-        <a class="button button-outline" href="<?php echo htmlspecialchars(SITEDOMAIN, ENT_QUOTES, "UTF-8"); ?>/settings.php"><?php echo htmlspecialchars($currentUsername, ENT_QUOTES, "UTF-8"); ?></a>
-        <a class="button button-primary" href="<?php echo htmlspecialchars(SITEDOMAIN, ENT_QUOTES, "UTF-8"); ?>/logout.php">Log out</a>
+        <a class="button button-outline" href="/settings.php"><?php echo htmlspecialchars($currentUsername, ENT_QUOTES, "UTF-8"); ?></a>
+        <a class="button button-primary" href="/logout.php">Log out</a>
       <?php else: ?>
-        <a class="button button-outline" href="<?php echo htmlspecialchars(SITEDOMAIN, ENT_QUOTES, "UTF-8"); ?>/login">Log in</a>
-        <a class="button button-primary" href="<?php echo htmlspecialchars(SITEDOMAIN, ENT_QUOTES, "UTF-8"); ?>/register">Sign up</a>
+        <a class="button button-outline" href="/login/">Log in</a>
+        <a class="button button-primary" href="/register/">Sign up</a>
       <?php endif; ?>
     </div>
   </div>

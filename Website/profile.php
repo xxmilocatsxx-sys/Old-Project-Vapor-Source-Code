@@ -19,6 +19,7 @@ if (!empty($_SESSION['loggedin']) && $_SESSION['loggedin'] === true) {
     if (empty($_SESSION['profile_csrf'])) $_SESSION['profile_csrf'] = bin2hex(random_bytes(32));
     if (empty($_SESSION['friends_csrf'])) $_SESSION['friends_csrf'] = bin2hex(random_bytes(32));
     if (empty($_SESSION['block_csrf'])) $_SESSION['block_csrf'] = bin2hex(random_bytes(32));
+    if (empty($_SESSION['follow_csrf'])) $_SESSION['follow_csrf'] = bin2hex(random_bytes(32));
 }
 
 if ($_SERVER['REQUEST_METHOD'] === 'POST' && !empty($_SESSION['loggedin']) && $_SESSION['loggedin'] === true) {
@@ -49,6 +50,10 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && !empty($_SESSION['loggedin']) && $_
 $user = null;
 $isOnline = false;
 $profileEquippedItems = [];
+$followerCount = 0;
+$followingCount = 0;
+$friendCount = 0;
+$isFollowing = false;
 if ($requestedUsername !== '') {
     try {
         $stmt = $pdo->prepare('SELECT u.id, u.username, u.display_name, u.bio, u.created_at, a.skin_color, a.shirt_color, a.pants_color, a.face_style, p.last_seen FROM users u LEFT JOIN avatar_looks a ON a.user_id = u.id LEFT JOIN player_presence p ON p.user_id = u.id WHERE u.username = :username LIMIT 1');
@@ -78,6 +83,21 @@ if ($requestedUsername !== '') {
             $isOwnProfile = (string)($_SESSION['id'] ?? '') === (string)$user['id'];
         }
         if ($user) {
+            try {
+                $socialCounts = $pdo->prepare('SELECT (SELECT COUNT(*) FROM follows WHERE followed_id = :followers) AS followers, (SELECT COUNT(*) FROM follows WHERE follower_id = :following) AS following, (SELECT COUNT(*) FROM friendships WHERE (user_low_id = :friend_low OR user_high_id = :friend_high) AND status = \'accepted\') AS friends');
+                $socialCounts->execute([':followers' => (int)$user['id'], ':following' => (int)$user['id'], ':friend_low' => (int)$user['id'], ':friend_high' => (int)$user['id']]);
+                $socialStats = $socialCounts->fetch(PDO::FETCH_ASSOC) ?: [];
+                $followerCount = (int)($socialStats['followers'] ?? 0);
+                $followingCount = (int)($socialStats['following'] ?? 0);
+                $friendCount = (int)($socialStats['friends'] ?? 0);
+                if (!empty($_SESSION['loggedin']) && $_SESSION['loggedin'] === true && !$isOwnProfile) {
+                    $followCheck = $pdo->prepare('SELECT id FROM follows WHERE follower_id = :me AND followed_id = :them LIMIT 1');
+                    $followCheck->execute([':me' => (int)$_SESSION['id'], ':them' => (int)$user['id']]);
+                    $isFollowing = (bool)$followCheck->fetchColumn();
+                }
+            } catch (PDOException $socialError) {
+                error_log('Project Vapor profile social stats error: ' . $socialError->getMessage());
+            }
             try {
                 $itemsStmt = $pdo->prepare('SELECT c.item_code, c.item_name, c.icon_text FROM avatar_equipped_items e JOIN avatar_catalog_items c ON c.id = e.item_id WHERE e.user_id = :user_id ORDER BY e.slot_name');
                 $itemsStmt->execute([':user_id' => (int)$user['id']]);
@@ -136,6 +156,11 @@ include __DIR__ . '/global.php';
             <?php endif; ?>
             <a class="button button-outline" href="/report.php?user_id=<?php echo (int)$user['id']; ?>">Report player</a>
             <?php if (!empty($_SESSION['loggedin']) && $_SESSION['loggedin'] === true): ?>
+              <form method="post" action="/follow.php">
+                <input type="hidden" name="csrf_token" value="<?php echo vapor_profile_escape($_SESSION['follow_csrf'] ?? ''); ?>">
+                <input type="hidden" name="user_id" value="<?php echo (int)$user['id']; ?>">
+                <button class="button button-outline" type="submit" name="action" value="<?php echo $isFollowing ? 'unfollow' : 'follow'; ?>"><?php echo $isFollowing ? 'Unfollow' : 'Follow'; ?></button>
+              </form>
               <form method="post" action="/blocked-users.php">
                 <input type="hidden" name="csrf_token" value="<?php echo vapor_profile_escape($_SESSION['block_csrf'] ?? ''); ?>">
                 <input type="hidden" name="user_id" value="<?php echo (int)$user['id']; ?>">
@@ -145,6 +170,11 @@ include __DIR__ . '/global.php';
           <?php endif; ?>
         </div>
       </div>
+    </section>
+    <section class="panel profile-social-stats" aria-label="Player social statistics">
+      <a href="/social.php?user=<?php echo rawurlencode($user['username']); ?>&type=friends"><strong><?php echo $friendCount; ?></strong><span>Friends</span></a>
+      <a href="/social.php?user=<?php echo rawurlencode($user['username']); ?>&type=followers"><strong><?php echo $followerCount; ?></strong><span>Followers</span></a>
+      <a href="/social.php?user=<?php echo rawurlencode($user['username']); ?>&type=following"><strong><?php echo $followingCount; ?></strong><span>Following</span></a>
     </section>
     <section class="profile-columns">
       <article class="panel profile-card">
@@ -190,7 +220,7 @@ include __DIR__ . '/global.php';
 .profile-hero{padding:clamp(22px,4vw,34px);display:flex;align-items:center;gap:24px;background:linear-gradient(115deg,#fff 0%,#f3f8ff 100%)}
 .profile-avatar{width:112px;height:112px;flex:none;border-radius:18px;background:linear-gradient(145deg,#dceafa,#b8d4f2);display:flex;flex-direction:column;align-items:center;justify-content:center;box-shadow:inset 0 -7px 0 #0b3e7a18;overflow:hidden;position:relative}.mini-accessory{position:absolute;z-index:5;line-height:1;pointer-events:none}.mini-cap,.mini-crown,.mini-headphones{top:8px;left:50%;transform:translateX(-50%);font-size:25px}.mini-shades{top:34px;left:50%;transform:translateX(-50%);font-size:19px}.mini-accessory-generic{top:7px;left:50%;transform:translateX(-50%);font-size:22px}.mini-head{width:35px;height:31px;border:2px solid #34475d55;border-radius:4px;position:relative;z-index:2}.mini-head i{position:absolute;left:8px;top:11px;width:4px;height:4px;background:#26313d;box-shadow:13px 0 #26313d}.mini-body{width:48px;height:34px;border:2px solid #34475d55;border-radius:3px}.mini-legs{width:39px;height:26px;border-left:2px solid #34475d55;border-right:2px solid #34475d55;position:relative}.mini-legs:after{content:"";position:absolute;left:17px;height:100%;border-left:2px solid #34475d55}
 .profile-label{font-size:12px;letter-spacing:1.4px;font-weight:850;color:#1769c2}.profile-main h1{font-size:clamp(28px,5vw,38px);margin:4px 0 0;color:#183b63;overflow-wrap:anywhere}.profile-handle{color:#718198;margin:0 0 15px}.profile-actions{display:flex;gap:9px;flex-wrap:wrap}
-.profile-columns{display:grid;grid-template-columns:1fr 1fr;gap:16px;margin-top:17px}.profile-card{padding:22px}.profile-card h2,.profile-empty h2{font-size:19px;margin:0 0 13px;color:#183b63}.muted,.profile-empty p{color:#718198;margin:0}.profile-card dl{margin:0}.profile-card dl div{display:flex;justify-content:space-between;gap:15px;padding:9px 0;border-top:1px solid #edf1f6}.profile-card dt{color:#718198}.profile-card dd{margin:0;font-weight:700;text-align:right;overflow-wrap:anywhere}.profile-empty{padding:21px;margin-top:17px}.profile-bio{white-space:normal;overflow-wrap:anywhere;margin:0;color:#43536a}.bio-editor{margin-top:18px;padding-top:15px;border-top:1px solid #edf1f6;display:grid;gap:8px}.bio-editor label{font-weight:750;color:#43536a}.bio-editor input,.bio-editor textarea{width:100%;resize:vertical;border:1px solid #cbd8e7;border-radius:9px;padding:10px;font:inherit}.bio-editor small{color:#718198}.bio-editor button{justify-self:start}.presence-dot{display:inline-block;width:9px;height:9px;border-radius:50%;margin-right:7px;background:#9aa6b5}.presence-dot.online{background:#20a45b;box-shadow:0 0 0 3px #20a45b20}.profile-message{padding:35px;text-align:center}.profile-message p{color:#718198}
+.profile-social-stats{display:flex;gap:0;margin-top:16px;padding:13px 8px}.profile-social-stats a{flex:1;display:flex;flex-direction:column;align-items:center;color:#43536a;border-right:1px solid #e6edf5}.profile-social-stats a:last-child{border:0}.profile-social-stats strong{font-size:22px;color:#1769c2}.profile-social-stats span{font-size:13px;color:#718198}.profile-columns{display:grid;grid-template-columns:1fr 1fr;gap:16px;margin-top:17px}.profile-card{padding:22px}.profile-card h2,.profile-empty h2{font-size:19px;margin:0 0 13px;color:#183b63}.muted,.profile-empty p{color:#718198;margin:0}.profile-card dl{margin:0}.profile-card dl div{display:flex;justify-content:space-between;gap:15px;padding:9px 0;border-top:1px solid #edf1f6}.profile-card dt{color:#718198}.profile-card dd{margin:0;font-weight:700;text-align:right;overflow-wrap:anywhere}.profile-empty{padding:21px;margin-top:17px}.profile-bio{white-space:normal;overflow-wrap:anywhere;margin:0;color:#43536a}.bio-editor{margin-top:18px;padding-top:15px;border-top:1px solid #edf1f6;display:grid;gap:8px}.bio-editor label{font-weight:750;color:#43536a}.bio-editor input,.bio-editor textarea{width:100%;resize:vertical;border:1px solid #cbd8e7;border-radius:9px;padding:10px;font:inherit}.bio-editor small{color:#718198}.bio-editor button{justify-self:start}.presence-dot{display:inline-block;width:9px;height:9px;border-radius:50%;margin-right:7px;background:#9aa6b5}.presence-dot.online{background:#20a45b;box-shadow:0 0 0 3px #20a45b20}.profile-message{padding:35px;text-align:center}.profile-message p{color:#718198}
 @media(max-width:650px){.profile-hero{align-items:flex-start;gap:16px}.profile-avatar{width:78px;height:78px;border-radius:14px}.mini-cap,.mini-crown,.mini-headphones{font-size:20px;top:5px}.mini-shades{font-size:15px;top:24px}.mini-accessory-generic{font-size:18px;top:5px}.mini-head{width:27px;height:24px}.mini-body{width:37px;height:25px}.mini-legs{width:31px;height:20px}.profile-columns{grid-template-columns:1fr}.profile-card{padding:18px}}
 </style>
 <?php include __DIR__ . '/footer.php'; ?>

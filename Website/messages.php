@@ -38,7 +38,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         $error = 'Your session check expired. Reload the page and try again.';
     } elseif (!$recipientId || $recipientId < 1 || $recipientId === $myId) {
         $error = 'Choose a valid player.';
-    } elseif ($body === '' || mb_strlen($body, 'UTF-8') > 1000) {
+    } elseif ($body === '' || preg_match_all('/./us', $body, $messageChars) > 1000) {
         $error = 'Messages must contain 1–1000 characters.';
     } else {
         try {

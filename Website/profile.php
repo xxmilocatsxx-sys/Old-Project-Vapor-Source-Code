@@ -54,7 +54,15 @@ include __DIR__ . '/global.php';
           <?php if ($isOwnProfile): ?>
             <a class="button button-primary" href="/avatar.php">Edit avatar</a><a class="button button-outline" href="/dashboard.php">Account dashboard</a>
           <?php else: ?>
-            <a class="button button-outline" href="/login/">Log in</a>
+            <?php if (!empty($_SESSION['loggedin']) && $_SESSION['loggedin'] === true): ?>
+              <form method="post" action="/friends.php">
+                <input type="hidden" name="csrf_token" value="<?php echo vapor_profile_escape($_SESSION['friends_csrf'] ?? ''); ?>">
+                <input type="hidden" name="friend_id" value="<?php echo (int)$user['id']; ?>">
+                <button class="button button-primary" type="submit" name="action" value="add">Add friend</button>
+              </form>
+            <?php else: ?>
+              <a class="button button-outline" href="/login/">Log in to add friends</a>
+            <?php endif; ?>
           <?php endif; ?>
         </div>
       </div>

@@ -47,7 +47,7 @@ $currentUsername = $isLoggedIn ? (string)($_SESSION["username"] ?? "") : "";
     </nav>
     <div class="nav-actions">
       <?php if ($isLoggedIn): ?>
-        <a class="button button-outline" href="/settings.php"><?php echo htmlspecialchars($currentUsername, ENT_QUOTES, "UTF-8"); ?></a>
+        <a class="button button-outline" href="/profile.php"><?php echo htmlspecialchars($currentUsername, ENT_QUOTES, "UTF-8"); ?></a>
         <a class="button button-primary" href="/logout.php">Log out</a>
       <?php else: ?>
         <a class="button button-outline" href="/login/">Log in</a>

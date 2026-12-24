@@ -16,7 +16,7 @@ $allowMessages = 1;
 try {
     $load = $pdo->prepare('SELECT profile_visibility, allow_friend_requests, allow_messages FROM user_settings WHERE user_id = :id LIMIT 1');
     $load->execute([':id' => $myId]);
-    $saved = $load->fetchColumn();
+    $saved = $load->fetch(PDO::FETCH_ASSOC);
     if (is_array($saved)) {
         if (in_array($saved['profile_visibility'], ['public', 'friends', 'private'], true)) $visibility = $saved['profile_visibility'];
         $allowFriendRequests = (int)$saved['allow_friend_requests'] === 1 ? 1 : 0;

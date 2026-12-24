@@ -4,7 +4,15 @@ require_once __DIR__ . "/settings.php";
 $isLoggedIn = isset($_SESSION["loggedin"]) && $_SESSION["loggedin"] === true;
 $currentUsername = $isLoggedIn ? (string)($_SESSION["username"] ?? "") : "";
 $unreadNotifications = 0;
+$isAdminUser = false;
 if ($isLoggedIn) {
+  try {
+    $adminNavCheck = $pdo->prepare('SELECT is_admin FROM users WHERE id = :id LIMIT 1');
+    $adminNavCheck->execute([':id' => (int)($_SESSION['id'] ?? 0)]);
+    $isAdminUser = (int)$adminNavCheck->fetchColumn() === 1;
+  } catch (PDOException $e) {
+    $isAdminUser = false;
+  }
   try {
     $notificationCount = $pdo->prepare('SELECT COUNT(*) FROM notifications WHERE recipient_id = :id AND is_read = 0');
     $notificationCount->execute([':id' => (int)($_SESSION['id'] ?? 0)]);
@@ -58,6 +66,7 @@ if ($isLoggedIn) {
         <a href="/messages.php">Messages</a>
         <a href="/notifications.php">Notifications<?php if ($unreadNotifications > 0): ?> <span class="nav-notification-count"><?php echo $unreadNotifications > 99 ? '99+' : $unreadNotifications; ?></span><?php endif; ?></a>
         <a href="/account-settings.php">Settings</a>
+        <?php if ($isAdminUser): ?><a href="/admin/reports.php">Moderation</a><?php endif; ?>
       <?php endif; ?>
       <a href="/avatar-shop.php">Avatar Shop</a>
       <a href="/inventory.php">Inventory</a>

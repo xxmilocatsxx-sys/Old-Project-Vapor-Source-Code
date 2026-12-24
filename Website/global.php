@@ -3,6 +3,16 @@ require_once __DIR__ . "/db.php";
 require_once __DIR__ . "/settings.php";
 $isLoggedIn = isset($_SESSION["loggedin"]) && $_SESSION["loggedin"] === true;
 $currentUsername = $isLoggedIn ? (string)($_SESSION["username"] ?? "") : "";
+$unreadNotifications = 0;
+if ($isLoggedIn) {
+  try {
+    $notificationCount = $pdo->prepare('SELECT COUNT(*) FROM notifications WHERE recipient_id = :id AND is_read = 0');
+    $notificationCount->execute([':id' => (int)($_SESSION['id'] ?? 0)]);
+    $unreadNotifications = (int)$notificationCount->fetchColumn();
+  } catch (PDOException $e) {
+    $unreadNotifications = 0;
+  }
+}
 ?>
 <!doctype html>
 <html lang="en">
@@ -21,7 +31,7 @@ $currentUsername = $isLoggedIn ? (string)($_SESSION["username"] ?? "") : "";
     .nav-wrap{max-width:1180px;margin:auto;padding:0 20px;min-height:68px;display:flex;align-items:center;gap:28px}
     .brand{display:flex;align-items:center;gap:10px;color:var(--ink);font-weight:800;font-size:21px;white-space:nowrap}
     .brand img{width:42px;height:42px;object-fit:contain}.main-nav{display:flex;align-items:center;gap:22px;flex:1}.main-nav a{color:#43536a;font-weight:650}
-    .nav-actions{display:flex;align-items:center;gap:10px}.nav-toggle{display:none;border:1px solid var(--line);background:#fff;border-radius:9px;padding:8px 12px;font-size:20px}
+    .nav-actions{display:flex;align-items:center;gap:10px}.nav-notification-count{display:inline-grid;place-items:center;min-width:19px;height:19px;padding:0 5px;border-radius:20px;background:#d83b45;color:#fff;font-size:11px;font-weight:850}.nav-toggle{display:none;border:1px solid var(--line);background:#fff;border-radius:9px;padding:8px 12px;font-size:20px}
     .button{display:inline-flex;align-items:center;justify-content:center;padding:10px 17px;border-radius:9px;font-weight:750;border:1px solid transparent;text-decoration:none!important}
     .button-primary{background:var(--blue);color:#fff}.button-primary:hover{background:var(--blue-dark);color:#fff}.button-outline{border-color:#cbd8e7;color:var(--ink);background:#fff}
     .page-shell{max-width:1180px;margin:0 auto;padding:30px 20px 56px}.site-footer{max-width:1180px;margin:0 auto;padding:22px 20px 34px;color:var(--muted);font-size:13px}
@@ -44,7 +54,10 @@ $currentUsername = $isLoggedIn ? (string)($_SESSION["username"] ?? "") : "";
       <a href="/browse/">Browse</a>
       <a href="/groups/">Groups</a>
       <a href="/friends.php">Friends</a>
-      <?php if ($isLoggedIn): ?><a href="/messages.php">Messages</a><?php endif; ?>
+      <?php if ($isLoggedIn): ?>
+        <a href="/messages.php">Messages</a>
+        <a href="/notifications.php">Notifications<?php if ($unreadNotifications > 0): ?> <span class="nav-notification-count"><?php echo $unreadNotifications > 99 ? '99+' : $unreadNotifications; ?></span><?php endif; ?></a>
+      <?php endif; ?>
       <a href="/avatar-shop.php">Avatar Shop</a>
       <a href="/inventory.php">Inventory</a>
       <a href="/forum/">Forum</a>

@@ -128,6 +128,7 @@ include __DIR__ . '/global.php';
             <?php else: ?>
               <a class="button button-outline" href="/login/">Log in to add friends</a>
             <?php endif; ?>
+            <a class="button button-outline" href="/report.php?user_id=<?php echo (int)$user['id']; ?>">Report player</a>
           <?php endif; ?>
         </div>
       </div>

@@ -129,6 +129,13 @@ include __DIR__ . '/global.php';
               <a class="button button-outline" href="/login/">Log in to add friends</a>
             <?php endif; ?>
             <a class="button button-outline" href="/report.php?user_id=<?php echo (int)$user['id']; ?>">Report player</a>
+            <?php if (!empty($_SESSION['loggedin']) && $_SESSION['loggedin'] === true): ?>
+              <form method="post" action="/blocked-users.php">
+                <input type="hidden" name="csrf_token" value="<?php echo vapor_profile_escape($_SESSION['block_csrf'] ?? ''); ?>">
+                <input type="hidden" name="user_id" value="<?php echo (int)$user['id']; ?>">
+                <button class="button button-outline" type="submit" name="action" value="block">Block player</button>
+              </form>
+            <?php endif; ?>
           <?php endif; ?>
         </div>
       </div>
